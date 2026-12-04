@@ -41,6 +41,7 @@ type ShopSettings struct {
 	UpiEnabled         bool    `json:"upi_enabled"`
 	CodEnabled         bool    `json:"cod_enabled"`
 	UpiVpa             string  `json:"upi_vpa"`
+	UpiMcc             string  `json:"upi_mcc"`
 	UpiMerchantName    string  `json:"upi_merchant_name"`
 	UpiTimerMins       int     `json:"upi_timer_mins"`
 	UpiAutoVerify      bool    `json:"upi_auto_verify"`

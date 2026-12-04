@@ -190,6 +190,7 @@
         <button class="nav-btn" data-tab="qr" onclick="switchTab('qr','Counter QR Standee')"><span class="nl"><i class="fa-solid fa-print"></i> Counter QR Standee</span></button>
         <button class="nav-btn" data-tab="deploy" onclick="switchTab('deploy','GitHub Auto-Deploy')"><span class="nl"><i class="fa-brands fa-github"></i> GitHub Auto-Deploy</span></button>
         <button class="nav-btn" data-tab="settings" onclick="switchTab('settings','Settings & Vault')"><span class="nl"><i class="fa-solid fa-gear"></i> Settings &amp; Vault</span></button>
+        <button class="nav-btn" data-tab="help" onclick="switchTab('help','Help Center & Admin Chat')"><span class="nl"><i class="fa-solid fa-circle-question"></i> Help &amp; FAQ Chat</span></button>
 
         <div class="nav-lbl">External Views</div>
         <a class="nav-btn" href="/" target="_blank"><span class="nl"><i class="fa-solid fa-store" style="color:#059669;"></i> Customer Storefront</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
@@ -210,6 +211,7 @@
         </div>
         <div class="tb-right">
           <button class="status-pill open" id="topStorePill" onclick="quickToggleStore()"><i class="fa-solid fa-circle" style="font-size:8px;"></i><span>Store Open</span></button>
+          <button class="btn btn-ghost btn-sm" onclick="switchTab('help','Help Center & Admin Chat')" title="Help & FAQ"><i class="fa-solid fa-circle-question"></i></button>
           <button class="btn btn-ghost btn-sm" onclick="loadDashboard()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
         </div>
       </div>
@@ -692,6 +694,7 @@
                 <div><label>Drug License (DL No.)</label><input id="setDL" placeholder="RJ-SIK-20B/21B-..."></div>
                 <div><label>GSTIN (Tax Invoice)</label><input id="setGSTIN" placeholder="08AAAAA0000A1Z5"></div>
                 <div><label>Merchant UPI ID (VPA) *</label><input id="setUpiVpa" placeholder="meeramedicose@okicici"></div>
+                <div><label>Merchant Category Code (MCC, optional)</label><input id="setUpiMcc" placeholder="e.g. 5912 (only if merchant VPA)"></div>
                 <div><label>UPI Display Name</label><input id="setUpiName" placeholder="Meera Medicose"></div>
                 <div><label>UPI Timer (Mins)</label><input id="setUpiMins" type="number" min="2" max="60"></div>
                 <div><label>UPI SMS Webhook Token</label><input id="setUpiToken"></div>
@@ -706,6 +709,72 @@
                   <a class="btn btn-ghost" href="/api/admin/backup"><i class="fa-solid fa-download"></i> Backup (.zip)</a>
                   <label class="btn btn-ghost" style="margin:0;cursor:pointer;"><i class="fa-solid fa-upload"></i> Restore (.zip)<input type="file" id="restoreZip" accept=".zip" style="display:none;" onchange="restoreVault(this)"></label>
                 </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- HELP CENTER: FAQ + ADMIN HELP CHAT -->
+        <div id="tab-help" class="panel">
+          <div class="split-2">
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-book-open" style="color:#0f766e;"></i> App Guide &amp; Real-World FAQ</strong>
+                <input id="faqSearch" placeholder="Search FAQ..." style="width:170px;" oninput="filterFaq()">
+              </div>
+              <div id="faqList" style="display:grid;gap:8px;">
+                <details class="faq-item" open style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:#f8fafc;">
+                  <summary style="font-weight:700;cursor:pointer;color:var(--ink);">1. UPI Payment &amp; Auto-Verify kaise setup karein?</summary>
+                  <div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.55;">
+                    <strong>Settings &amp; Vault</strong> mein apna <strong>Merchant UPI ID</strong> (PhonePe Business / Paytm for Business / GPay for Business) daalein. Auto-verify ke liye <strong>MeeraPay &rarr; Dual Auto-Verify</strong> mein Android SMS Forwarder URL ya <strong>24x7 Gmail IMAP</strong> (16-char Google App Password) ON kar dein.
+                  </div>
+                </details>
+                <details class="faq-item" style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:#f8fafc;">
+                  <summary style="font-weight:700;cursor:pointer;color:var(--ink);">2. Customer ka UPI App button fail ho to kya karein?</summary>
+                  <div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.55;">
+                    UPI apps kabhi-kabhi browser ke direct intent link ko risk policy se block kar dete hain. Checkout screen par customer <strong>Save QR</strong> dabakar PhonePe/GPay/Paytm &rarr; <strong>Scan from Gallery</strong> se pay kare — yeh 100% work karta hai.
+                  </div>
+                </details>
+                <details class="faq-item" style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:#f8fafc;">
+                  <summary style="font-weight:700;cursor:pointer;color:var(--ink);">3. Balm, Shampoo, Oil &amp; Medicines fast kaise add karein?</summary>
+                  <div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.55;">
+                    <strong>Products &amp; Stock</strong> mein 3 options hain: (a) <strong>AI Photo Scan</strong> — camera se photo lo aur Gemini AI saare fields bhar dega; (b) <strong>Auto-Find Photo</strong> — barcode ya naam se free real pack photo; (c) <strong>Bulk Products Entry</strong> — Excel/CSV paste + optional ImageURL.
+                  </div>
+                </details>
+                <details class="faq-item" style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:#f8fafc;">
+                  <summary style="font-weight:700;cursor:pointer;color:var(--ink);">4. Database, Admin PIN aur Backup ka kya system hai?</summary>
+                  <div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.55;">
+                    Saara data VPS par <code>/opt/medico/data/</code> mein AES-256-GCM encrypted JSON files mein rehta hai (MySQL ki zaroorat nahi). <strong>Settings &amp; Vault</strong> se Admin PIN change, <code>.zip</code> Backup download, aur 1-click Restore kar sakte hain.
+                  </div>
+                </details>
+                <details class="faq-item" style="border:1px solid var(--border);border-radius:12px;padding:11px 13px;background:#f8fafc;">
+                  <summary style="font-weight:700;cursor:pointer;color:var(--ink);">5. Naya code update (GitHub Auto-Deploy) kaise karein?</summary>
+                  <div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.55;">
+                    GitHub repo par nayi files upload karke <strong>GitHub Auto-Deploy</strong> tab mein <strong>Pull &amp; Rebuild</strong> dabao. 10 second mein binary rebuild aur restart ho jayegi, aur aapka data 100% safe rahega.
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;min-height:430px;">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-comments" style="color:#059669;"></i> Admin Help Chat Assistant</strong>
+                <span class="tag tag-done" id="helpModeTag">Ready</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <button class="btn btn-ghost btn-sm" type="button" onclick="askHelpQuick('UPI auto-verify kaise setup karein?')">UPI Auto-Verify?</button>
+                <button class="btn btn-ghost btn-sm" type="button" onclick="askHelpQuick('Gmail IMAP App Password kaise banayein?')">Gmail IMAP?</button>
+                <button class="btn btn-ghost btn-sm" type="button" onclick="askHelpQuick('Bulk CSV product import kaise karein?')">Bulk CSV?</button>
+                <button class="btn btn-ghost btn-sm" type="button" onclick="askHelpQuick('AI Photo Scan kaise chalayein?')">AI Photo Scan?</button>
+              </div>
+              <div id="helpChatBox" style="flex:1;max-height:300px;overflow-y:auto;background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+                <div style="align-self:flex-start;background:#fff;border:1px solid var(--border);padding:9px 12px;border-radius:12px;max-width:90%;font-size:13px;line-height:1.45;">
+                  Namaste! Main aapka <strong>Medico Admin Help Assistant</strong> hoon. App, UPI Gateway, Bulk Import, AI Photo Scan ya Backup ke baare mein kuch bhi poochiye!
+                </div>
+              </div>
+              <form id="helpChatForm" style="display:flex;gap:8px;">
+                <input id="helpChatInput" placeholder="Apna sawal likhein (Hinglish / English)..." required style="flex:1;">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i></button>
               </form>
             </div>
           </div>
@@ -767,7 +836,7 @@ async function doLogout() { await fetch("/api/admin/logout", { method: "POST" })
 const TAB_TITLES = {
   overview: "Command Overview", orders: "Live Orders", payments: "MeeraPay UPI Gateway",
   meds: "Products & Expiry", refills: "30-Day Refills", qr: "Counter QR Standee",
-  deploy: "GitHub Auto-Deploy", settings: "Settings & Vault"
+  deploy: "GitHub Auto-Deploy", settings: "Settings & Vault", help: "Help Center & Admin Chat"
 };
 let activeMainTab = "overview", activePaySub = "ledger", activeMedSub = "single";
 
@@ -876,6 +945,7 @@ async function loadDashboard() {
     document.getElementById("setDL").value = s.dl_number || "";
     document.getElementById("setGSTIN").value = s.gstin || "";
     document.getElementById("setUpiVpa").value = s.upi_vpa || "";
+    document.getElementById("setUpiMcc").value = s.upi_mcc || "";
     document.getElementById("setUpiName").value = s.upi_merchant_name || "";
     document.getElementById("setUpiMins").value = s.upi_timer_mins || 10;
     document.getElementById("setUpiToken").value = s.upi_webhook_token || "";
@@ -1509,6 +1579,7 @@ document.getElementById("settingsForm").addEventListener("submit", async e => {
       dl_number: document.getElementById("setDL").value.trim(),
       gstin: document.getElementById("setGSTIN").value.trim(),
       upi_vpa: document.getElementById("setUpiVpa").value.trim(),
+      upi_mcc: document.getElementById("setUpiMcc").value.trim(),
       upi_merchant_name: document.getElementById("setUpiName").value.trim(),
       upi_timer_mins: parseInt(document.getElementById("setUpiMins").value || "10", 10),
       upi_webhook_token: document.getElementById("setUpiToken").value.trim(),
@@ -1532,6 +1603,40 @@ function exportCSV(kind) {
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = `medico-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
+
+
+function filterFaq() {
+  const q = (document.getElementById("faqSearch").value || "").trim().toLowerCase();
+  document.querySelectorAll("#faqList .faq-item").forEach(el => {
+    el.style.display = !q || el.textContent.toLowerCase().includes(q) ? "block" : "none";
+  });
+}
+function appendHelpMsg(text, isUser) {
+  const box = document.getElementById("helpChatBox");
+  const d = document.createElement("div");
+  d.style.cssText = isUser
+    ? "align-self:flex-end;background:#0f766e;color:#fff;padding:9px 12px;border-radius:12px;max-width:88%;font-size:13px;line-height:1.45;white-space:pre-wrap;"
+    : "align-self:flex-start;background:#fff;border:1px solid #e2e8f0;color:#0f172a;padding:9px 12px;border-radius:12px;max-width:90%;font-size:13px;line-height:1.45;white-space:pre-wrap;";
+  d.textContent = text;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+async function askHelpQuick(q) {
+  document.getElementById("helpChatInput").value = q;
+  await sendHelpChat();
+}
+async function sendHelpChat() {
+  const inp = document.getElementById("helpChatInput");
+  const msg = inp.value.trim(); if (!msg) return;
+  inp.value = "";
+  appendHelpMsg(msg, true);
+  try {
+    const res = await api("/api/admin/help/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg }) });
+    document.getElementById("helpModeTag").textContent = res.mode === "gemini" ? "Gemini AI" : "Built-in Guide";
+    appendHelpMsg(res.reply || "No reply.", false);
+  } catch (e) { appendHelpMsg("Error: " + e.message, false); }
+}
+document.getElementById("helpChatForm").addEventListener("submit", e => { e.preventDefault(); sendHelpChat(); });
 
 function renderQRStandee() {
   const url = window.location.origin + "/";

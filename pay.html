@@ -111,7 +111,13 @@
         </div>
         <div class="vpa-row">
           <span id="vpaTxt" style="overflow:hidden;text-overflow:ellipsis;">-</span>
-          <button class="copy-btn" type="button" onclick="copyVpa()"><i class="fa-regular fa-copy"></i> Copy UPI</button>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button class="copy-btn" type="button" onclick="copyVpa()"><i class="fa-regular fa-copy"></i> UPI</button>
+            <button class="copy-btn" style="background:#0f766e;" type="button" onclick="downloadQrPng()"><i class="fa-solid fa-download"></i> Save QR</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4;">
+          <i class="fa-solid fa-circle-info" style="color:#0f766e;"></i> Mobile par <strong>Save QR</strong> karke PhonePe / GPay / Paytm &rarr; <strong>Scan from Gallery</strong> se pay karna 100% reliable hai.
         </div>
       </div>
 
@@ -173,12 +179,34 @@ let totalSecs = 600, remSecs = 0, upiVpa = "", waDigits = "", shopTitle = "Meera
 let timerHandle = null, pollHandle = null, sse = null, redirected = false;
 
 function showErr(m) { const b = document.getElementById("errBox"); b.textContent = m; b.style.display = "block"; }
+let payAmtStr = "0.00", payOrderId = "";
 function copyVpa() {
   if (!upiVpa) return;
   navigator.clipboard.writeText(upiVpa).then(() => {
     const b = document.querySelector(".copy-btn");
-    b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy UPI", 1500);
+    b.innerHTML = '<i class="fa-solid fa-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="fa-regular fa-copy"></i> UPI', 1500);
   });
+}
+function downloadQrPng() {
+  const img = document.getElementById("qrImg");
+  if (!img || !img.complete) return;
+  const c = document.createElement("canvas");
+  c.width = 520; c.height = 600;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#0f766e"; ctx.font = "bold 24px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(shopTitle || "Meera Medicose", 260, 44);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 28px system-ui, sans-serif";
+  ctx.fillText("Pay ₹" + payAmtStr, 260, 82);
+  ctx.drawImage(img, 60, 102, 400, 400);
+  ctx.fillStyle = "#475569"; ctx.font = "16px monospace";
+  ctx.fillText(upiVpa, 260, 534);
+  ctx.fillStyle = "#64748b"; ctx.font = "14px system-ui, sans-serif";
+  ctx.fillText("Order: " + payOrderId + " • Scan in any UPI App", 260, 566);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = "MeeraPay-" + (payOrderId || "QR") + ".png";
+  a.click();
 }
 function fmtTime(s) { return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; }
 function showView(id) {
@@ -267,7 +295,8 @@ async function initPay() {
 
     document.getElementById("merchantName").textContent = shopTitle;
     document.getElementById("orderIdPill").textContent = p.order_id;
-    document.getElementById("amountTxt").textContent = "₹" + Number(p.amount).toFixed(2);
+    payAmtStr = Number(p.amount).toFixed(2); payOrderId = p.order_id || "";
+    document.getElementById("amountTxt").textContent = "₹" + payAmtStr;
     document.getElementById("vpaTxt").textContent = p.upi_vpa;
 
     remSecs = data.remaining_seconds || 0;

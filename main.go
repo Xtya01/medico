@@ -138,6 +138,7 @@ func main() {
 	mux.HandleFunc("/api/admin/ai/scan-product", srv.requireAuth(srv.handleAIScanProduct))
 	mux.HandleFunc("/api/admin/products/lookup", srv.requireAuth(srv.handleProductLookup))
 	mux.HandleFunc("/api/admin/products/fetch-image", srv.requireAuth(srv.handleProductFetchImage))
+	mux.HandleFunc("/api/admin/help/chat", srv.requireAuth(srv.handleAdminHelpChat))
 
 	mux.HandleFunc("/api/admin/settings", srv.requireAuth(srv.handleSettings))
 	mux.HandleFunc("/api/admin/invoice", srv.requireAuth(srv.handleAdminInvoice))
@@ -586,7 +587,7 @@ func (s *Server) handleTrackOrder(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func buildUpiURI(p PaymentSession) string {
+func buildUpiURI(p PaymentSession, mcc string) string {
 	q := url.Values{}
 	q.Set("pa", p.UpiVpa)
 	q.Set("pn", p.MerchantName)
@@ -594,7 +595,10 @@ func buildUpiURI(p PaymentSession) string {
 	q.Set("cu", "INR")
 	q.Set("tr", p.ID)
 	q.Set("tn", fmt.Sprintf("%s %s", p.MerchantName, p.OrderID))
-	return "upi://pay?" + q.Encode()
+	if m := strings.TrimSpace(mcc); m != "" {
+		q.Set("mc", m)
+	}
+	return "upi://pay?" + strings.ReplaceAll(q.Encode(), "+", "%20")
 }
 
 func (s *Server) handlePayStatus(w http.ResponseWriter, r *http.Request) {
@@ -611,7 +615,7 @@ func (s *Server) handlePayStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"payment":           p,
-		"upi_uri":           buildUpiURI(p),
+		"upi_uri":           buildUpiURI(p, cfg.UpiMcc),
 		"remaining_seconds": rem,
 		"shop_name":         cfg.ShopName,
 		"whatsapp_number":   cfg.WhatsAppNumber,
