@@ -10,6 +10,8 @@ Restart=always
 RestartSec=2
 MemoryMax=512M
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/usr/local/go/bin
+Environment=HOME=/tmp
+Environment=GOCACHE=/tmp/medico-gocache
 Environment=PORT=8080
 Environment=DATA_DIR=/opt/medico/data
 Environment=GIT_REPO_DIR=/opt/medico/src

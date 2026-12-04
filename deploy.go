@@ -151,7 +151,7 @@ func (d *AutoDeployer) runBuildPipeline() {
 		return
 	}
 	d.appendLog(fmt.Sprintf("$ CGO_ENABLED=0 GOMAXPROCS=1 go build -ldflags=\"-s -w\" -o %s .\n", tmpBin))
-	buildEnv := []string{"CGO_ENABLED=0", "GOMAXPROCS=1"}
+	buildEnv := []string{"CGO_ENABLED=0", "GOMAXPROCS=1", "HOME=/tmp", "GOCACHE=/tmp/medico-gocache", "GOPATH=/tmp/medico-gopath", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/usr/local/go/bin"}
 	if out, err := d.runCmd(ctx, repoDir, buildEnv, "go", "build", "-ldflags=-s -w", "-o", tmpBin, "."); err != nil {
 		d.appendLog(out)
 		_ = os.Remove(tmpBin)

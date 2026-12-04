@@ -324,7 +324,7 @@
         </form>
       </div>
       <div class="card">
-        <div class="card-hdr"><strong>Live Build Output Log</strong><button class="btn btn-ghost btn-sm" onclick="pollDeployStatus()">Refresh Log</button></div>
+        <div class="card-hdr"><strong>Live Build Output Log</strong><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" type="button" onclick="copyText('deployLogBox')">Copy Log</button><button class="btn btn-ghost btn-sm" type="button" onclick="pollDeployStatus()">Refresh Log</button></div></div>
         <div class="log-box" id="deployLogBox">No builds triggered yet.</div>
       </div>
     </div>
