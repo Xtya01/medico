@@ -764,23 +764,56 @@ async function doLogin() {
 document.getElementById("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 async function doLogout() { await fetch("/api/admin/logout", { method: "POST" }); location.reload(); }
 
-function switchTab(name, title) {
+const TAB_TITLES = {
+  overview: "Command Overview", orders: "Live Orders", payments: "MeeraPay UPI Gateway",
+  meds: "Products & Expiry", refills: "30-Day Refills", qr: "Counter QR Standee",
+  deploy: "GitHub Auto-Deploy", settings: "Settings & Vault"
+};
+let activeMainTab = "overview", activePaySub = "ledger", activeMedSub = "single";
+
+function syncCpHash() {
+  let h = activeMainTab;
+  if (activeMainTab === "payments" && activePaySub !== "ledger") h += "/" + activePaySub;
+  if (activeMainTab === "meds" && activeMedSub !== "single") h += "/" + activeMedSub;
+  try { history.replaceState(null, "", "#" + h); sessionStorage.setItem("cp_last_hash", h); } catch (e) {}
+}
+
+function switchTab(name, title, skipHash = false) {
+  if (!TAB_TITLES[name]) name = "overview";
+  activeMainTab = name;
   document.querySelectorAll(".nav-btn[data-tab], .cp-dock button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
-  if (title) document.getElementById("pageTitle").textContent = title;
+  document.getElementById("pageTitle").textContent = title || TAB_TITLES[name];
   toggleSide(false);
+  if (!skipHash) syncCpHash();
   if (name === "qr") renderQRStandee();
   if (name === "deploy") pollDeployStatus();
 }
 
-function switchPaySub(sub) {
-  document.querySelectorAll(".seg-btn[data-sub]").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
-  document.querySelectorAll("#tab-payments .sub-panel").forEach(p => p.classList.toggle("active", p.id === "pay-sub-" + sub));
+function switchPaySub(sub, skipHash = false) {
+  activePaySub = sub || "ledger";
+  document.querySelectorAll(".seg-btn[data-sub]").forEach(b => b.classList.toggle("active", b.dataset.sub === activePaySub));
+  document.querySelectorAll("#tab-payments .sub-panel").forEach(p => p.classList.toggle("active", p.id === "pay-sub-" + activePaySub));
+  if (!skipHash && activeMainTab === "payments") syncCpHash();
 }
-function switchMedSub(sub) {
-  document.querySelectorAll(".seg-btn[data-msub]").forEach(b => b.classList.toggle("active", b.dataset.msub === sub));
-  document.querySelectorAll("#tab-meds .sub-panel").forEach(p => p.classList.toggle("active", p.id === "med-sub-" + sub));
+function switchMedSub(sub, skipHash = false) {
+  activeMedSub = sub || "single";
+  document.querySelectorAll(".seg-btn[data-msub]").forEach(b => b.classList.toggle("active", b.dataset.msub === activeMedSub));
+  document.querySelectorAll("#tab-meds .sub-panel").forEach(p => p.classList.toggle("active", p.id === "med-sub-" + activeMedSub));
+  if (!skipHash && activeMainTab === "meds") syncCpHash();
 }
+
+function restoreCpRoute() {
+  const raw = (window.location.hash || "").replace(/^#/, "") || (sessionStorage.getItem("cp_last_hash") || "");
+  if (!raw) return;
+  const [tab, sub] = raw.split("/");
+  if (TAB_TITLES[tab]) {
+    switchTab(tab, TAB_TITLES[tab], true);
+    if (tab === "payments" && sub) switchPaySub(sub, true);
+    if (tab === "meds" && sub) switchMedSub(sub, true);
+  }
+}
+window.addEventListener("hashchange", restoreCpRoute);
 
 async function quickToggleStore() {
   const next = !state.settings.store_open;
@@ -1534,7 +1567,8 @@ fetch("/api/admin/me").then(r => {
   if (r.ok) {
     document.getElementById("loginView").style.display = "none";
     document.getElementById("appView").style.display = "block";
-    loadDashboard();
+    restoreCpRoute();
+    loadDashboard().then(() => { if (activeMainTab === "qr") renderQRStandee(); });
   }
 });
 </script>

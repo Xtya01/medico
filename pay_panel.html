@@ -314,12 +314,20 @@ async function doLogin() {
 document.getElementById("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 async function doLogout() { await fetch("/api/admin/logout", { method: "POST" }); location.reload(); }
 
-function switchTab(name, title) {
+const PP_TITLES = { ledger: "Transactions & Pay Link", observers: "Dual Auto-Verify", reconcile: "CSV Reconcile & API" };
+function switchTab(name, title, skipHash = false) {
+  if (!PP_TITLES[name]) name = "ledger";
   document.querySelectorAll(".nav-btn[data-tab], .pp-dock button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
-  if (title) document.getElementById("pageTitle").textContent = title;
+  document.getElementById("pageTitle").textContent = title || PP_TITLES[name];
   toggleSide(false);
+  if (!skipHash) { try { history.replaceState(null, "", "#" + name); } catch (e) {} }
 }
+function restorePpRoute() {
+  const tab = (window.location.hash || "").replace(/^#/, "");
+  if (PP_TITLES[tab]) switchTab(tab, PP_TITLES[tab], true);
+}
+window.addEventListener("hashchange", restorePpRoute);
 
 async function loadPanel() {
   try {
@@ -457,7 +465,7 @@ function exportLedgerCSV() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = `meerapay-ledger-${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
 
-fetch("/api/admin/me").then(r => { if (r.ok) { document.getElementById("loginView").style.display = "none"; document.getElementById("appView").style.display = "block"; loadPanel(); } });
+fetch("/api/admin/me").then(r => { if (r.ok) { document.getElementById("loginView").style.display = "none"; document.getElementById("appView").style.display = "block"; restorePpRoute(); loadPanel(); } });
 </script>
 </body>
 </html>

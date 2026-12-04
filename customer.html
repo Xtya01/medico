@@ -383,7 +383,11 @@ function renderCats() {
     return `<button class="d-item ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}');toggleDrawer(false)"><i class="fa-solid ${ic}"></i> ${esc(c)}</button>`;
   }).join("");
 }
-function setCat(c) { activeCat = c; renderCats(); renderCatalog(); }
+function setCat(c, skipHash = false) {
+  activeCat = c || "All";
+  if (!skipHash) { try { history.replaceState(null, "", activeCat === "All" ? window.location.pathname : "#cat=" + encodeURIComponent(activeCat)); } catch (e) {} }
+  renderCats(); renderCatalog();
+}
 
 function renderCatalog() {
   const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
@@ -676,6 +680,8 @@ async function init() {
     }
     catalog = info.catalog || [];
     applyLang();
+    const hm = (window.location.hash || "").match(/^#cat=(.+)$/);
+    if (hm) activeCat = decodeURIComponent(hm[1]);
     renderCats();
     renderCatalog();
 
