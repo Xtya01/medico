@@ -2,390 +2,472 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Meera Medicose — Control Panel</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
   :root {
-    --bg: #0f172a; --card: #ffffff; --page: #f1f5f9; --ink: #0f172a; --muted: #64748b;
-    --border: #e2e8f0; --primary: #0f766e; --danger: #dc2626; --warn: #d97706; --wa: #16a34a;
+    --side-bg: #0b1324; --side-hover: #17233b; --side-active: #0f766e;
+    --page: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --border: #e2e8f0; --primary: #0f766e; --primary-d: #115e59;
+    --danger: #dc2626; --warn: #d97706; --wa: #16a34a;
+    --shadow: 0 4px 16px rgba(15,23,42,0.05);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
-  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 16px; }
-  .login-card { background: #fff; border-radius: 18px; padding: 28px; width: 100%; max-width: 360px; text-align: center; }
-  .pin-input { width: 100%; padding: 12px; font-size: 20px; text-align: center; letter-spacing: 6px; border: 1px solid var(--border); border-radius: 12px; margin: 14px 0 12px; }
-  header { background: var(--bg); color: #fff; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-  header h1 { font-size: 17px; font-weight: 700; }
-  .hdr-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 600; background: #1e293b; color: #99f6e4; }
-  .btn { border: none; border-radius: 9px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-  .btn-primary { background: var(--primary); color: #fff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+
+  /* LOGIN */
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top, #132c47 0%, #070d19 65%); padding: 16px; }
+  .login-card { background: #fff; border-radius: 24px; padding: 30px 26px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
+  .login-ico { width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .pin-input { width: 100%; padding: 13px; font-size: 22px; text-align: center; letter-spacing: 8px; border: 2px solid var(--border); border-radius: 14px; margin: 16px 0 12px; outline: none; }
+  .pin-input:focus { border-color: var(--primary); }
+
+  /* APP SHELL: PERSISTENT DESKTOP SIDEBAR + MOBILE DRAWER */
+  .shell { display: flex; min-height: 100vh; }
+  .side-bg { display: none; position: fixed; inset: 0; background: rgba(7,13,25,0.6); z-index: 45; backdrop-filter: blur(2px); }
+  .side-bg.open { display: block; }
+  .sidebar { width: 256px; background: var(--side-bg); color: #e2e8f0; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transform: translateX(-100%); transition: transform .22s ease; }
+  .sidebar.open { transform: translateX(0); }
+  @media(min-width:920px) {
+    .sidebar { transform: translateX(0); }
+    .main-area { margin-left: 256px; }
+    .mobile-only { display: none !important; }
+    .cp-dock { display: none !important; }
+  }
+  .side-hdr { padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .side-brand { display: flex; align-items: center; gap: 10px; }
+  .brand-sq { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .side-nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+  .nav-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b; padding: 10px 10px 5px; }
+  .nav-btn { width: 100%; border: none; background: transparent; color: #cbd5e1; padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; text-decoration: none; margin-bottom: 3px; transition: all .15s; }
+  .nav-btn .nl { display: flex; align-items: center; gap: 10px; }
+  .nav-btn i { width: 18px; text-align: center; font-size: 14px; }
+  .nav-btn:hover { background: var(--side-hover); color: #fff; }
+  .nav-btn.active { background: var(--side-active); color: #fff; box-shadow: 0 4px 12px rgba(15,118,110,0.35); }
+  .nav-cnt { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #fff; }
+  .nav-cnt.warn { background: #d97706; }
+  .side-foot { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: grid; gap: 8px; }
+  .vault-pill { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(20,184,166,0.14); color: #5eead4; text-align: center; }
+
+  /* MAIN AREA & TOPBAR */
+  .main-area { flex: 1; min-width: 0; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .topbar { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tb-left { display: flex; align-items: center; gap: 10px; }
+  .tb-title { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .tb-right { display: flex; gap: 8px; align-items: center; }
+  .content { max-width: 1160px; margin: 0 auto; padding: 16px; }
+
+  /* KPI CARDS */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; }
+  .st-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+  .st-ico.teal { background: #ecfdf5; color: #0f766e; }
+  .st-ico.amber { background: #fef3c7; color: #d97706; }
+  .st-ico.red { background: #fee2e2; color: #dc2626; }
+  .st-ico.blue { background: #eff6ff; color: #2563eb; }
+  .stat-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  /* PANELS & CARDS */
+  .panel { display: none; animation: fadeIn .16s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .split-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media(min-width:960px) { .split-2 { grid-template-columns: 1fr 1.25fr; align-items: start; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .card-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .card-hdr strong { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  input, select, textarea { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; outline: none; }
+  input:focus, select:focus { border-color: var(--primary); }
+  label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .btn { border: none; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: transform .1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; }
   .btn-wa { background: var(--wa); color: #fff; }
   .btn-ghost { background: #e2e8f0; color: var(--ink); }
   .btn-danger { background: #fee2e2; color: var(--danger); }
-  .btn-sm { padding: 5px 10px; font-size: 12px; }
-  .container { max-width: 1160px; margin: 0 auto; padding: 16px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-  .stat-val { font-size: 25px; font-weight: 700; color: var(--primary); }
-  .stat-val.warn { color: var(--warn); }
-  .stat-val.danger { color: var(--danger); }
-  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .tab { background: #fff; border: 1px solid var(--border); padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 13px; color: var(--muted); }
-  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-  .card-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; }
-  label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #f8fafc; font-weight: 700; }
   .table-wrap { overflow-x: auto; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
   .tag-pending { background: #fef3c7; color: #92400e; }
   .tag-billed { background: #dbeafe; color: #1e40af; }
   .tag-done { background: #dcfce7; color: #166534; }
   .tag-red { background: #fee2e2; color: #991b1b; }
-  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .toggle-row:last-child { border-bottom: none; }
   .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: .2s; }
   .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
   .switch input:checked + .slider { background: var(--primary); }
   .switch input:checked + .slider:before { transform: translateX(20px); }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.78); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+
+  .code-line { display: flex; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .log-box { background: #0b1324; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; padding: 14px; border-radius: 12px; min-height: 150px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .qr-standee { max-width: 360px; margin: 0 auto; border: 2px solid var(--primary); border-radius: 20px; padding: 24px; text-align: center; background: #fff; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.8); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
   .modal img { max-width: 95vw; max-height: 88vh; border-radius: 12px; background: #fff; }
-  .qr-standee { max-width: 360px; margin: 0 auto; border: 2px solid var(--primary); border-radius: 18px; padding: 24px; text-align: center; background: #fff; }
-  .log-box { background: #0f172a; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; padding: 14px; border-radius: 10px; min-height: 140px; max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-  .code-line { display: flex; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 12px; }
-  .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 60; }
-  @media print { header, .stats, .tabs, .no-print { display: none !important; } body { background: #fff; } }
+  .toast { position: fixed; bottom: 84px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 11px; font-size: 13px; font-weight: 600; display: none; z-index: 70; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+
+  /* MOBILE BOTTOM DOCK */
+  .cp-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: rgba(255,255,255,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; box-shadow: 0 -4px 20px rgba(15,23,42,0.08); }
+  .cp-dock button { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
+  .cp-dock button i { font-size: 17px; }
+  .cp-dock button.active { color: var(--primary); background: #ecfdf5; }
+
+  @media print { .sidebar, .topbar, .stats, .cp-dock, .no-print { display: none !important; } .main-area { margin-left: 0 !important; } body { background: #fff; } }
 </style>
 </head>
 <body>
 
 <div id="loginView" class="login-wrap">
   <div class="login-card">
-    <h1>Meera Medicose CP</h1>
-    <p style="font-size:13px;color:#64748b;">Enter Admin PIN to unlock AES-256 JSON Vault</p>
+    <div class="login-ico"><i class="fa-solid fa-shield-halved"></i></div>
+    <h1 style="font-size:21px;font-weight:800;">Meera Medicose CP</h1>
+    <p style="font-size:13px;color:#64748b;margin-top:4px;">Enter Admin PIN to unlock AES-256 Vault</p>
     <input type="password" id="pinInput" class="pin-input" placeholder="••••" inputmode="numeric">
     <div id="loginErr" style="color:#dc2626;font-size:12px;margin-bottom:10px;display:none;"></div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="doLogin()">Unlock Control Panel</button>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;" onclick="doLogin()"><i class="fa-solid fa-unlock-keyhole"></i> Unlock Control Panel</button>
   </div>
 </div>
 
 <div id="appView" style="display:none;">
-  <header>
-    <div>
-      <h1 id="hdrShopName">Meera Medicose CP</h1>
-      <div style="font-size:11px;color:#94a3b8;">Single-Binary Go &bull; Locked JSON Vault &bull; Auto-Verify UPI Gateway &bull; GitHub Auto-Build</div>
-    </div>
-    <div class="hdr-actions">
-      <span class="pill" id="vaultStatusPill">AES-256 Locked</span>
-      <a class="btn btn-wa btn-sm" href="/pay-panel">Payment Panel</a>
-      <a class="btn btn-ghost btn-sm" href="/" target="_blank">Open Storefront</a>
-      <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">Refresh</button>
-      <button class="btn btn-danger btn-sm" onclick="doLogout()">Lock</button>
-    </div>
-  </header>
-
-  <div class="container">
-    <div class="stats">
-      <div class="stat-card"><div class="stat-val" id="stPending">0</div><div class="stat-lbl">Active Orders</div></div>
-      <div class="stat-card"><div class="stat-val warn" id="stPayments">0</div><div class="stat-lbl">UTR Pending Verify</div></div>
-      <div class="stat-card"><div class="stat-val warn" id="stRefills">0</div><div class="stat-lbl">Refills Due (&le;3d)</div></div>
-      <div class="stat-card"><div class="stat-val danger" id="stExpiry">0</div><div class="stat-lbl">Expiring (&le;60d)</div></div>
-      <div class="stat-card"><div class="stat-val" id="stMeds">0</div><div class="stat-lbl">Products / Stock</div></div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="orders" onclick="switchTab('orders')">Live Orders</button>
-      <button class="tab" data-tab="payments" onclick="switchTab('payments')">UPI Payments &amp; SMS Auto-Verify</button>
-      <button class="tab" data-tab="meds" onclick="switchTab('meds')">Products &amp; Expiry</button>
-      <button class="tab" data-tab="refills" onclick="switchTab('refills')">30-Day Refills</button>
-      <button class="tab" data-tab="qr" onclick="switchTab('qr')">QR Standee</button>
-      <button class="tab" data-tab="deploy" onclick="switchTab('deploy')">GitHub Auto-Deploy</button>
-      <button class="tab" data-tab="settings" onclick="switchTab('settings')">Settings &amp; UPI</button>
-    </div>
-
-    <!-- ORDERS -->
-    <div id="tab-orders" class="panel active">
-      <div class="card">
-        <div class="card-hdr">
-          <strong>Incoming Orders &amp; Prescriptions</strong>
-          <div style="display:flex;gap:8px;">
-            <select id="orderFilter" onchange="renderOrders()" style="width:auto;">
-              <option value="all">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="billed">Billed</option>
-              <option value="out_for_delivery">Out for Delivery</option>
-              <option value="delivered">Delivered</option>
-            </select>
-            <button class="btn btn-ghost btn-sm" onclick="exportCSV('orders')">Export CSV</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Order / Payment</th><th>Customer</th><th>Parchi / Items</th><th>Bill (₹) &amp; Status</th><th>Actions</th></tr></thead>
-            <tbody id="ordersBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- UPI PAYMENTS & SMS AUTO-VERIFY -->
-    <div id="tab-payments" class="panel">
-      <div class="card">
-        <div class="card-hdr"><strong>Android SMS / Notification Forwarder Auto-Verify Webhook</strong></div>
-        <div class="toggle-row" style="padding-top:0;">
+  <div class="shell">
+    <div class="side-bg" id="sideBg" onclick="toggleSide(false)"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-hdr">
+        <div class="side-brand">
+          <div class="brand-sq"><i class="fa-solid fa-mortar-pestle"></i></div>
           <div>
-            <strong>Enable UPI SMS/Notification Auto-Verify Webhook</strong>
-            <div style="font-size:12px;color:#64748b;">Android forwarder app (MacroDroid / Tasker / SMS Forwarder) se UTR aate hi payment automatically verify ho jayega</div>
-          </div>
-          <label class="switch"><input type="checkbox" id="tgUpiAuto" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <strong>Instant Exact-Amount Auto-Match (Even Before Customer Enters UTR)</strong>
-            <div style="font-size:12px;color:#64748b;">Agar sirf 1 active UPI session exact same amount ka open ho, toh SMS aate hi bina UTR type kiye verify kar dega</div>
-          </div>
-          <label class="switch"><input type="checkbox" id="tgUpiAmtMatch" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-
-        <div style="margin:12px 0;">
-          <label>POST Webhook URL (Paste in Android SMS/Notification Forwarder App — supports JSON or Form POST)</label>
-          <div class="code-line">
-            <span id="upiWebhookUrl" style="flex:1;overflow-x:auto;"></span>
-            <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('upiWebhookUrl')">Copy URL</button>
-          </div>
-          <div style="font-size:11px;color:#64748b;margin-top:5px;">
-            JSON body example: <code>{"text":"{notification_text}","sender":"{app_name}"}</code> &bull; Auth via <code>?token=...</code> or header <code>X-Webhook-Token</code>
+            <div style="font-size:15px;font-weight:800;color:#fff;" id="hdrShopName">Meera Medicose</div>
+            <div style="font-size:11px;color:#94a3b8;">Medico v4.5 CP</div>
           </div>
         </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;">
-          <input id="testSmsInput" placeholder="Test SMS: Rs. 250.00 credited to a/c via UPI Ref No 432198765432" style="flex:1;min-width:240px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="testUpiWebhook()">Test SMS Match</button>
-        </div>
+        <button class="btn btn-sm mobile-only" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="toggleSide(false)"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <div class="card">
-        <div class="card-hdr">
-          <strong>UPI Payment Sessions Queue</strong>
-          <button class="btn btn-ghost btn-sm" onclick="exportCSV('payments')">Export CSV</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Payment / Order</th><th>Customer</th><th>Amount</th><th>12-Digit UTR &amp; Status</th><th>Verify</th></tr></thead>
-            <tbody id="paymentsBody"></tbody>
-          </table>
-        </div>
-      </div>
+      <nav class="side-nav">
+        <div class="nav-lbl">Pharmacy Operations</div>
+        <button class="nav-btn active" data-tab="orders" onclick="switchTab('orders','Live Orders')"><span class="nl"><i class="fa-solid fa-bag-shopping"></i> Live Orders</span><span class="nav-cnt" id="nbOrders">0</span></button>
+        <button class="nav-btn" data-tab="payments" onclick="switchTab('payments','UPI & SMS Auto-Verify')"><span class="nl"><i class="fa-solid fa-qrcode"></i> UPI &amp; SMS Verify</span><span class="nav-cnt warn" id="nbPays">0</span></button>
+        <button class="nav-btn" data-tab="meds" onclick="switchTab('meds','Products & Expiry')"><span class="nl"><i class="fa-solid fa-pills"></i> Products &amp; Stock</span><span class="nav-cnt" id="nbMeds">0</span></button>
+        <button class="nav-btn" data-tab="refills" onclick="switchTab('refills','30-Day Refills')"><span class="nl"><i class="fa-solid fa-calendar-check"></i> 30-Day Refills</span><span class="nav-cnt warn" id="nbRefills">0</span></button>
 
-      <div class="card">
-        <div class="card-hdr"><strong>Recent Incoming UPI Credit Alerts (SMS / Notification Inbox)</strong></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Time / Sender</th><th>Parsed UTR</th><th>Amount</th><th>Matched Order</th><th>Message Snippet</th></tr></thead>
-            <tbody id="upiInboxBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+        <div class="nav-lbl">Tools &amp; System</div>
+        <button class="nav-btn" data-tab="qr" onclick="switchTab('qr','Counter QR Standee')"><span class="nl"><i class="fa-solid fa-print"></i> Counter QR Standee</span></button>
+        <button class="nav-btn" data-tab="deploy" onclick="switchTab('deploy','GitHub Auto-Deploy')"><span class="nl"><i class="fa-brands fa-github"></i> GitHub Auto-Deploy</span></button>
+        <button class="nav-btn" data-tab="settings" onclick="switchTab('settings','Settings & Vault')"><span class="nl"><i class="fa-solid fa-gear"></i> Settings &amp; Vault</span></button>
 
-    <!-- PRODUCTS & STOCK -->
-    <div id="tab-meds" class="panel">
-      <div class="card">
-        <div class="card-hdr"><strong id="medFormTitle">Add / Edit Pharmacy Product</strong><div style="display:flex;gap:8px;"><button class="btn btn-ghost btn-sm" type="button" onclick="seedStarter()">+ Load 10 Starter OTC Items</button><button class="btn btn-ghost btn-sm" type="button" id="cancelEditBtn" style="display:none;" onclick="resetMedForm()">Cancel Edit</button></div></div>
-        <form id="medForm" class="grid-form"><input type="hidden" id="mId">
-          <div><label>Product / Medicine Name *</label><input id="mName" required></div>
-          <div><label>Category</label>
-            <select id="mCat">
-              <option>Medicines</option><option>Wellness</option><option>Baby Care</option>
-              <option>Personal Care</option><option>Devices</option><option>Chronic Care</option>
-            </select>
-          </div>
-          <div><label>Salt / Composition</label><input id="mComp" placeholder="Paracetamol 650mg"></div>
-          <div><label>Manufacturer</label><input id="mMfg" placeholder="Cipla / Sun Pharma"></div>
-          <div><label>Pack Size</label><input id="mPack" placeholder="Strip of 15 / 200ml"></div>
-          <div><label>MRP (₹) *</label><input id="mMRP" type="number" step="0.01" value="0" required></div>
-          <div><label>Sale Price (₹)</label><input id="mSale" type="number" step="0.01" value="0"></div>
-          <div><label>Stock Qty</label><input id="mQty" type="number" value="10"></div>
-          <div><label>Rack #</label><input id="mRack" placeholder="A-12"></div>
-          <div><label>Batch</label><input id="mBatch"></div>
-          <div><label>Expiry Date</label><input id="mExp" type="date"></div>
-          <div><label>Product Photo (auto-compressed)</label><input id="mPhoto" type="file" accept="image/*"></div>
-          <div style="grid-column:1/-1;"><label>Uses / Description</label><input id="mDesc"></div>
-          <div style="display:flex;align-items:center;gap:8px;"><input id="mRx" type="checkbox" style="width:auto;"><label for="mRx" style="margin:0;">Rx Prescription Required</label></div>
-          <div style="display:flex;align-items:center;gap:8px;"><input id="mOTC" type="checkbox" checked style="width:auto;"><label for="mOTC" style="margin:0;">Show on Storefront</label></div>
-          <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">Save Product</button></div>
-        </form>
-      </div>
-      <div class="card">
-        <div class="card-hdr">
-          <strong>Catalog &amp; 60-Day Expiry Radar</strong>
-          <div style="display:flex;gap:8px;">
-            <input id="medSearch" placeholder="Search name/rack..." style="width:180px;" oninput="renderMeds()">
-            <select id="medFilter" onchange="renderMeds()" style="width:auto;">
-              <option value="all">All Stock</option>
-              <option value="expiring">Expiring &le;60d / Expired</option>
-              <option value="otc">Storefront Live Only</option>
-            </select>
-            <button class="btn btn-ghost btn-sm" onclick="exportCSV('meds')">Export CSV</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Product</th><th>Rack / Batch</th><th>MRP / Sale / Qty</th><th>Expiry</th><th>Actions</th></tr></thead>
-            <tbody id="medsBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+        <div class="nav-lbl">Quick Portals</div>
+        <a class="nav-btn" href="/pay-panel"><span class="nl"><i class="fa-solid fa-building-columns" style="color:#34d399;"></i> MeeraPay Gateway</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
+        <a class="nav-btn" href="/" target="_blank"><span class="nl"><i class="fa-solid fa-store" style="color:#60a5fa;"></i> Customer Storefront</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
+      </nav>
 
-    <!-- REFILLS -->
-    <div id="tab-refills" class="panel">
-      <div class="card">
-        <div class="card-hdr"><strong>Add Chronic Patient (BP / Sugar / Thyroid)</strong></div>
-        <form id="refillForm" class="grid-form">
-          <div><label>Patient Name *</label><input id="rfName" required></div>
-          <div><label>WhatsApp Number *</label><input id="rfPhone" required placeholder="9198XXXXXXXX"></div>
-          <div><label>Condition</label><input id="rfCond" placeholder="BP / Diabetes / Thyroid"></div>
-          <div><label>Medicines *</label><input id="rfMeds" required></div>
-          <div><label>Cycle (Days)</label><input id="rfDays" type="number" value="30" min="1"></div>
-          <div><label>Last Refill Date</label><input id="rfDate" type="date"></div>
-          <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">Save Refill Plan</button></div>
-        </form>
+      <div class="side-foot">
+        <div class="vault-pill" id="vaultStatusPill"><i class="fa-solid fa-lock"></i> AES-256 Locked</div>
+        <button class="btn btn-danger btn-sm" style="width:100%;justify-content:center;" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Lock Panel</button>
       </div>
-      <div class="card">
-        <div class="card-hdr">
-          <strong>Refill Schedule</strong>
-          <div style="display:flex;gap:8px;">
-            <input id="rfSearch" placeholder="Search patient..." style="width:180px;" oninput="renderRefills()">
-            <button class="btn btn-ghost btn-sm" onclick="exportCSV('refills')">Export CSV</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Patient</th><th>Medicines</th><th>Due Status</th><th>WhatsApp &amp; Cycle</th></tr></thead>
-            <tbody id="refillsBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    </aside>
 
-    <!-- QR STANDEE -->
-    <div id="tab-qr" class="panel">
-      <div class="card">
-        <div class="qr-standee">
-          <h2 id="qrShopName" style="color:#0f766e;">Meera Medicose</h2>
-          <p style="font-size:13px;color:#475569;margin:6px 0 14px;">Scan karein &bull; Parchi upload karein ya Online Order karein</p>
-          <div id="qrCanvasWrap" style="margin:12px auto;"></div>
-          <div id="qrUrlText" style="font-family:monospace;font-size:12px;color:#334155;word-break:break-all;margin-top:8px;"></div>
-          <button class="btn btn-primary no-print" style="margin-top:14px;" onclick="window.print()">Print Counter QR Standee</button>
+    <div class="main-area">
+      <div class="topbar">
+        <div class="tb-left">
+          <button class="btn btn-ghost btn-sm mobile-only" onclick="toggleSide(true)"><i class="fa-solid fa-bars"></i></button>
+          <div class="tb-title" id="pageTitle">Live Orders</div>
         </div>
-      </div>
-    </div>
-
-    <!-- GITHUB AUTO-DEPLOY -->
-    <div id="tab-deploy" class="panel">
-      <div class="card">
-        <div class="card-hdr">
-          <strong>GitHub Push Auto-Build &amp; Self-Restart (1 GB VPS Safe)</strong>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <span class="tag tag-billed" id="deployStateBadge">idle</span>
-            <button class="btn btn-primary btn-sm" onclick="triggerBuild()">Pull &amp; Rebuild Now</button>
-          </div>
-        </div>
-        <div class="toggle-row" style="padding-top:0;">
-          <div><strong>Enable GitHub Webhook Auto-Build</strong></div>
-          <label class="switch"><input type="checkbox" id="tgGitAuto" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div style="margin:12px 0;">
-          <label>GitHub Webhook Payload URL</label>
-          <div class="code-line">
-            <span id="webhookUrlText" style="flex:1;overflow-x:auto;"></span>
-            <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('webhookUrlText')">Copy URL</button>
-          </div>
-        </div>
-        <form id="deployConfigForm" class="grid-form">
-          <div><label>VPS Git Repo Directory</label><input id="setGitDir"></div>
-          <div><label>Git Branch</label><input id="setGitBranch"></div>
-          <div><label>Output Binary Path</label><input id="setGitBin"></div>
-          <div><label>Webhook Secret</label><input id="setGitSecret"></div>
-          <div style="display:flex;align-items:flex-end;gap:8px;">
-            <button class="btn btn-primary" type="submit">Save Config</button>
-            <button class="btn btn-ghost" type="button" onclick="copyText('setGitSecret', true)">Copy Secret</button>
-          </div>
-        </form>
-      </div>
-      <div class="card">
-        <div class="card-hdr"><strong>Live Build Output Log</strong><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" type="button" onclick="copyText('deployLogBox')">Copy Log</button><button class="btn btn-ghost btn-sm" type="button" onclick="pollDeployStatus()">Refresh Log</button></div></div>
-        <div class="log-box" id="deployLogBox">No builds triggered yet.</div>
-      </div>
-    </div>
-
-    <!-- SETTINGS & UPI -->
-    <div id="tab-settings" class="panel">
-      <div class="card">
-        <div class="card-hdr"><strong>Live Storefront, UPI Gateway &amp; Vault Toggles</strong></div>
-        <div class="toggle-row">
-          <div><strong>Store Open for Online Orders</strong></div>
-          <label class="switch"><input type="checkbox" id="tgOpen" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div><strong>Direct UPI Payment Gateway (0% Fee)</strong></div>
-          <label class="switch"><input type="checkbox" id="tgUpi" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div><strong>Cash on Delivery (COD)</strong></div>
-          <label class="switch"><input type="checkbox" id="tgCod" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div><strong>Prescription Photo Uploads</strong></div>
-          <label class="switch"><input type="checkbox" id="tgRx" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div><strong>AES-256-GCM JSON Vault Encryption</strong></div>
-          <label class="switch"><input type="checkbox" id="tgEnc" onchange="saveToggles()"><span class="slider"></span></label>
-        </div>
-        <div class="toggle-row">
-          <div><strong>Automated Daily ZIP Backup (7-Day Rotation)</strong></div>
-          <label class="switch"><input type="checkbox" id="tgBackup" onchange="saveToggles()"><span class="slider"></span></label>
+        <div class="tb-right">
+          <a class="btn btn-wa btn-sm" href="/pay-panel"><i class="fa-solid fa-building-columns"></i> <span>Pay Panel</span></a>
+          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()"><i class="fa-solid fa-rotate"></i></button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-hdr"><strong>Shop Profile, UPI VPA &amp; Webhook Token</strong></div>
-        <form id="settingsForm" class="grid-form">
-          <div><label>Shop Name</label><input id="setShopName"></div>
-          <div><label>Tagline</label><input id="setTagline"></div>
-          <div><label>Shop WhatsApp (with 91)</label><input id="setWA" placeholder="9198XXXXXXXX"></div>
-          <div><label>Shop Address</label><input id="setAddr"></div>
-          <div><label>Drug License (DL No.)</label><input id="setDL" placeholder="RJ-SIK-20B/21B-..."></div>
-          <div><label>GSTIN (for Tax Invoices)</label><input id="setGSTIN" placeholder="08AAAAA0000A1Z5"></div>
-          <div><label>Merchant UPI ID (VPA) *</label><input id="setUpiVpa" placeholder="meeramedicose@okicici"></div>
-          <div><label>UPI Merchant Display Name</label><input id="setUpiName" placeholder="Meera Medicose"></div>
-          <div><label>UPI Timer (Minutes)</label><input id="setUpiMins" type="number" min="2" max="60"></div>
-          <div><label>UPI SMS Webhook Secret Token</label><input id="setUpiToken"></div>
-          <div><label>Delivery Fee (₹)</label><input id="setDelFee" type="number" step="0.01" min="0"></div>
-          <div><label>Free Delivery Above (₹)</label><input id="setFreeAbove" type="number" step="0.01" min="0"></div>
-          <div><label>Default Refill Days</label><input id="setRefillDays" type="number" min="1"></div>
-          <div><label>Default Language</label><select id="setLang"><option value="hi">Hindi (हिंदी)</option><option value="en">English</option></select></div>
-          <div><label>New Admin PIN (optional)</label><input id="setNewPin" type="password" placeholder="4+ digits"></div>
-          <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
-            <button class="btn btn-primary" type="submit">Save Profile &amp; UPI Config</button>
-            <a class="btn btn-ghost" href="/api/admin/backup">Download Vault Backup (.zip)</a>
-            <label class="btn btn-ghost" style="margin:0;cursor:pointer;">Restore Vault (.zip)<input type="file" id="restoreZip" accept=".zip" style="display:none;" onchange="restoreVault(this)"></label>
+      <div class="content">
+        <div class="stats">
+          <div class="stat-card"><div class="st-ico teal"><i class="fa-solid fa-bag-shopping"></i></div><div><div class="stat-val" id="stPending">0</div><div class="stat-lbl">Active Orders</div></div></div>
+          <div class="stat-card"><div class="st-ico amber"><i class="fa-solid fa-qrcode"></i></div><div><div class="stat-val" id="stPayments">0</div><div class="stat-lbl">UTR Pending</div></div></div>
+          <div class="stat-card"><div class="st-ico blue"><i class="fa-solid fa-calendar-check"></i></div><div><div class="stat-val" id="stRefills">0</div><div class="stat-lbl">Refills Due (&le;3d)</div></div></div>
+          <div class="stat-card"><div class="st-ico red"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="stat-val" id="stExpiry">0</div><div class="stat-lbl">Expiring (&le;60d)</div></div></div>
+          <div class="stat-card"><div class="st-ico teal"><i class="fa-solid fa-pills"></i></div><div><div class="stat-val" id="stMeds">0</div><div class="stat-lbl">Total Products</div></div></div>
+        </div>
+
+        <!-- ORDERS -->
+        <div id="tab-orders" class="panel active">
+          <div class="card">
+            <div class="card-hdr">
+              <strong><i class="fa-solid fa-bag-shopping" style="color:#0f766e;"></i> Incoming Orders &amp; Prescriptions</strong>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="orderFilter" onchange="renderOrders()" style="width:auto;">
+                  <option value="all">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="billed">Billed</option>
+                  <option value="out_for_delivery">Out for Delivery</option>
+                  <option value="delivered">Delivered</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" onclick="exportCSV('orders')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Order / Payment</th><th>Customer</th><th>Parchi / Items</th><th>Bill (₹) &amp; Status</th><th>Actions</th></tr></thead>
+                <tbody id="ordersBody"></tbody>
+              </table>
+            </div>
           </div>
-        </form>
+        </div>
+
+        <!-- UPI PAYMENTS & SMS AUTO-VERIFY -->
+        <div id="tab-payments" class="panel">
+          <div class="card">
+            <div class="card-hdr"><strong><i class="fa-solid fa-bolt" style="color:#d97706;"></i> Android SMS / Notification Auto-Verify Webhook</strong></div>
+            <div class="toggle-row" style="padding-top:0;">
+              <div><strong>Enable UPI SMS/Notification Auto-Verify Webhook</strong><div style="font-size:12px;color:#64748b;">Android forwarder app se UTR aate hi payment automatically verify ho jayega</div></div>
+              <label class="switch"><input type="checkbox" id="tgUpiAuto" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Zero-UTR Exact-Amount Auto-Match</strong><div style="font-size:12px;color:#64748b;">Unique-paise amount match hote hi customer turant redirect ho jayega</div></div>
+              <label class="switch"><input type="checkbox" id="tgUpiAmtMatch" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div style="margin:12px 0;">
+              <label>POST Webhook URL (MacroDroid / Automate / SMS Forwarder)</label>
+              <div class="code-line">
+                <span id="upiWebhookUrl" style="flex:1;overflow-x:auto;"></span>
+                <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('upiWebhookUrl')"><i class="fa-regular fa-copy"></i> Copy</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <input id="testSmsInput" placeholder="Test SMS: Rs. 250.00 credited to a/c via UPI Ref No 432198765432" style="flex:1;min-width:240px;">
+              <button class="btn btn-primary btn-sm" type="button" onclick="testUpiWebhook()"><i class="fa-solid fa-vial"></i> Test SMS Match</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <strong><i class="fa-solid fa-list-check" style="color:#0f766e;"></i> UPI Payment Sessions</strong>
+              <button class="btn btn-ghost btn-sm" onclick="exportCSV('payments')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Payment / Order</th><th>Customer</th><th>Amount</th><th>12-Digit UTR &amp; Status</th><th>Verify</th></tr></thead>
+                <tbody id="paymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><strong><i class="fa-solid fa-inbox" style="color:#2563eb;"></i> Incoming Credit Alerts (SMS + Gmail IMAP)</strong></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time / Sender</th><th>Parsed UTR</th><th>Amount</th><th>Matched Order</th><th>Snippet</th></tr></thead>
+                <tbody id="upiInboxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRODUCTS & STOCK -->
+        <div id="tab-meds" class="panel">
+          <div class="card">
+            <div class="card-hdr">
+              <strong id="medFormTitle"><i class="fa-solid fa-pills" style="color:#0f766e;"></i> Add / Edit Pharmacy Product</strong>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-ghost btn-sm" type="button" onclick="seedStarter()"><i class="fa-solid fa-wand-magic-sparkles"></i> + Load 10 Starter OTC</button>
+                <button class="btn btn-danger btn-sm" type="button" id="cancelEditBtn" style="display:none;" onclick="resetMedForm()">Cancel Edit</button>
+              </div>
+            </div>
+            <form id="medForm" class="grid-form">
+              <input type="hidden" id="mId">
+              <div><label>Product / Medicine Name *</label><input id="mName" required></div>
+              <div><label>Category</label>
+                <select id="mCat"><option>Medicines</option><option>Wellness</option><option>Baby Care</option><option>Personal Care</option><option>Devices</option><option>Chronic Care</option></select>
+              </div>
+              <div><label>Salt / Composition</label><input id="mComp" placeholder="Paracetamol 650mg"></div>
+              <div><label>Manufacturer</label><input id="mMfg" placeholder="Cipla / Sun Pharma"></div>
+              <div><label>Pack Size</label><input id="mPack" placeholder="Strip of 15 / 200ml"></div>
+              <div><label>MRP (₹) *</label><input id="mMRP" type="number" step="0.01" value="0" required></div>
+              <div><label>Sale Price (₹)</label><input id="mSale" type="number" step="0.01" value="0"></div>
+              <div><label>Stock Qty</label><input id="mQty" type="number" value="10"></div>
+              <div><label>Rack #</label><input id="mRack" placeholder="A-12"></div>
+              <div><label>Batch</label><input id="mBatch"></div>
+              <div><label>Expiry Date</label><input id="mExp" type="date"></div>
+              <div><label>Product Photo</label><input id="mPhoto" type="file" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Uses / Description</label><input id="mDesc"></div>
+              <div style="display:flex;align-items:center;gap:8px;"><input id="mRx" type="checkbox" style="width:auto;"><label for="mRx" style="margin:0;">Rx Prescription Required</label></div>
+              <div style="display:flex;align-items:center;gap:8px;"><input id="mOTC" type="checkbox" checked style="width:auto;"><label for="mOTC" style="margin:0;">Show on Storefront</label></div>
+              <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-floppy-disk"></i> Save Product</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-hdr">
+              <strong><i class="fa-solid fa-boxes-stacked" style="color:#0f766e;"></i> Catalog &amp; 60-Day Expiry Radar</strong>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="medSearch" placeholder="Search name/rack..." style="width:180px;" oninput="renderMeds()">
+                <select id="medFilter" onchange="renderMeds()" style="width:auto;">
+                  <option value="all">All Stock</option>
+                  <option value="expiring">Expiring &le;60d</option>
+                  <option value="otc">Storefront Live</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" onclick="exportCSV('meds')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Product</th><th>Rack / Batch</th><th>MRP / Sale / Qty</th><th>Expiry</th><th>Actions</th></tr></thead>
+                <tbody id="medsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- REFILLS -->
+        <div id="tab-refills" class="panel">
+          <div class="card">
+            <div class="card-hdr"><strong><i class="fa-solid fa-user-plus" style="color:#0f766e;"></i> Add Chronic Patient (BP / Sugar / Thyroid)</strong></div>
+            <form id="refillForm" class="grid-form">
+              <div><label>Patient Name *</label><input id="rfName" required></div>
+              <div><label>WhatsApp Number *</label><input id="rfPhone" required placeholder="9198XXXXXXXX"></div>
+              <div><label>Condition</label><input id="rfCond" placeholder="BP / Diabetes / Thyroid"></div>
+              <div><label>Medicines *</label><input id="rfMeds" required></div>
+              <div><label>Cycle (Days)</label><input id="rfDays" type="number" value="30" min="1"></div>
+              <div><label>Last Refill Date</label><input id="rfDate" type="date"></div>
+              <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-plus"></i> Save Refill Plan</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-hdr">
+              <strong><i class="fa-solid fa-calendar-check" style="color:#0f766e;"></i> Refill Schedule</strong>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="rfSearch" placeholder="Search patient..." style="width:180px;" oninput="renderRefills()">
+                <button class="btn btn-ghost btn-sm" onclick="exportCSV('refills')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Patient</th><th>Medicines</th><th>Due Status</th><th>WhatsApp &amp; Cycle</th></tr></thead>
+                <tbody id="refillsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR STANDEE -->
+        <div id="tab-qr" class="panel">
+          <div class="card">
+            <div class="qr-standee">
+              <h2 id="qrShopName" style="color:#0f766e;">Meera Medicose</h2>
+              <p style="font-size:13px;color:#475569;margin:6px 0 14px;">Scan karein &bull; Parchi upload karein ya Online Order karein</p>
+              <div id="qrCanvasWrap" style="margin:12px auto;"></div>
+              <div id="qrUrlText" style="font-family:monospace;font-size:12px;color:#334155;word-break:break-all;margin-top:8px;"></div>
+              <button class="btn btn-primary no-print" style="margin-top:14px;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Counter QR Standee</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GITHUB AUTO-DEPLOY -->
+        <div id="tab-deploy" class="panel">
+          <div class="split-2">
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-brands fa-github"></i> GitHub Auto-Build</strong>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="tag tag-billed" id="deployStateBadge">idle</span>
+                  <button class="btn btn-primary btn-sm" onclick="triggerBuild()"><i class="fa-solid fa-hammer"></i> Pull &amp; Rebuild</button>
+                </div>
+              </div>
+              <div class="toggle-row" style="padding-top:0;">
+                <div><strong>Enable Webhook Auto-Build</strong></div>
+                <label class="switch"><input type="checkbox" id="tgGitAuto" onchange="saveToggles()"><span class="slider"></span></label>
+              </div>
+              <div style="margin:12px 0;">
+                <label>GitHub Webhook Payload URL</label>
+                <div class="code-line">
+                  <span id="webhookUrlText" style="flex:1;overflow-x:auto;"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('webhookUrlText')"><i class="fa-regular fa-copy"></i></button>
+                </div>
+              </div>
+              <form id="deployConfigForm" class="grid-form">
+                <div><label>VPS Git Repo Dir</label><input id="setGitDir"></div>
+                <div><label>Branch</label><input id="setGitBranch"></div>
+                <div><label>Binary Path</label><input id="setGitBin"></div>
+                <div><label>Webhook Secret</label><input id="setGitSecret"></div>
+                <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Config</button>
+                  <button class="btn btn-ghost" type="button" onclick="copyText('setGitSecret', true)"><i class="fa-regular fa-copy"></i> Copy Secret</button>
+                </div>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-terminal"></i> Live Build Log</strong>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('deployLogBox')"><i class="fa-regular fa-copy"></i> Copy Log</button>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="pollDeployStatus()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+              </div>
+              <div class="log-box" id="deployLogBox">No builds triggered yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS & VAULT -->
+        <div id="tab-settings" class="panel">
+          <div class="split-2">
+            <div class="card">
+              <div class="card-hdr"><strong><i class="fa-solid fa-sliders" style="color:#0f766e;"></i> Live Feature &amp; Vault Switches</strong></div>
+              <div class="toggle-row"><div><strong>Store Open for Orders</strong></div><label class="switch"><input type="checkbox" id="tgOpen" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><strong>Direct UPI Payment Gateway</strong></div><label class="switch"><input type="checkbox" id="tgUpi" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><strong>Cash on Delivery (COD)</strong></div><label class="switch"><input type="checkbox" id="tgCod" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><strong>Prescription Photo Uploads</strong></div><label class="switch"><input type="checkbox" id="tgRx" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><strong>AES-256-GCM JSON Vault Lock</strong></div><label class="switch"><input type="checkbox" id="tgEnc" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><strong>Daily Auto ZIP Backup (7d)</strong></div><label class="switch"><input type="checkbox" id="tgBackup" onchange="saveToggles()"><span class="slider"></span></label></div>
+            </div>
+
+            <div class="card">
+              <div class="card-hdr"><strong><i class="fa-solid fa-store" style="color:#0f766e;"></i> Shop Profile, License &amp; UPI</strong></div>
+              <form id="settingsForm" class="grid-form">
+                <div><label>Shop Name</label><input id="setShopName"></div>
+                <div><label>Tagline</label><input id="setTagline"></div>
+                <div><label>Shop WhatsApp (with 91)</label><input id="setWA" placeholder="9198XXXXXXXX"></div>
+                <div><label>Shop Address</label><input id="setAddr"></div>
+                <div><label>Drug License (DL No.)</label><input id="setDL" placeholder="RJ-SIK-20B/21B-..."></div>
+                <div><label>GSTIN (Tax Invoice)</label><input id="setGSTIN" placeholder="08AAAAA0000A1Z5"></div>
+                <div><label>Merchant UPI ID (VPA) *</label><input id="setUpiVpa" placeholder="meeramedicose@okicici"></div>
+                <div><label>UPI Display Name</label><input id="setUpiName" placeholder="Meera Medicose"></div>
+                <div><label>UPI Timer (Mins)</label><input id="setUpiMins" type="number" min="2" max="60"></div>
+                <div><label>UPI SMS Webhook Token</label><input id="setUpiToken"></div>
+                <div><label>Delivery Fee (₹)</label><input id="setDelFee" type="number" step="0.01" min="0"></div>
+                <div><label>Free Delivery Above (₹)</label><input id="setFreeAbove" type="number" step="0.01" min="0"></div>
+                <div><label>Default Refill Days</label><input id="setRefillDays" type="number" min="1"></div>
+                <div><label>Default Language</label><select id="setLang"><option value="hi">Hindi (हिंदी)</option><option value="en">English</option></select></div>
+                <div><label>New Admin PIN</label><input id="setNewPin" type="password" placeholder="4+ digits"></div>
+                <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+                  <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+                  <a class="btn btn-ghost" href="/api/admin/backup"><i class="fa-solid fa-download"></i> Backup (.zip)</a>
+                  <label class="btn btn-ghost" style="margin:0;cursor:pointer;"><i class="fa-solid fa-upload"></i> Restore (.zip)<input type="file" id="restoreZip" accept=".zip" style="display:none;" onchange="restoreVault(this)"></label>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- MOBILE BOTTOM DOCK -->
+  <nav class="cp-dock">
+    <button class="active" data-tab="orders" onclick="switchTab('orders','Live Orders')"><i class="fa-solid fa-bag-shopping"></i><span>Orders</span></button>
+    <button data-tab="payments" onclick="switchTab('payments','UPI & SMS Auto-Verify')"><i class="fa-solid fa-qrcode"></i><span>UPI</span></button>
+    <button data-tab="meds" onclick="switchTab('meds','Products & Expiry')"><i class="fa-solid fa-pills"></i><span>Stock</span></button>
+    <button data-tab="refills" onclick="switchTab('refills','30-Day Refills')"><i class="fa-solid fa-calendar-check"></i><span>Refills</span></button>
+    <button data-tab="settings" onclick="switchTab('settings','Settings & Vault')"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
+  </nav>
 </div>
 
 <div class="modal" id="imgModal" onclick="this.style.display='none'"><img id="modalImg" alt="Prescription"></div>
@@ -395,18 +477,11 @@
 let state = { orders: [], payments: [], upi_inbox: [], refills: [], medicines: [], settings: {}, deploy: {} };
 let deployPoller = null;
 
-function toast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.style.display = "block";
-  setTimeout(() => t.style.display = "none", 3000);
-}
-function copyText(id, isInput = false) {
-  const el = document.getElementById(id);
-  navigator.clipboard.writeText(isInput ? el.value : el.textContent).then(() => toast("Copied!"));
-}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2800); }
+function copyText(id, isInput = false) { const el = document.getElementById(id); navigator.clipboard.writeText(isInput ? el.value : el.textContent).then(() => toast("Copied!")); }
 function cleanPhone(p) { let d = String(p || "").replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function toggleSide(open) { document.getElementById("sidebar").classList.toggle("open", open); document.getElementById("sideBg").classList.toggle("open", open); }
 
 async function api(url, opts = {}) {
   const res = await fetch(url, opts);
@@ -435,9 +510,11 @@ async function doLogin() {
 document.getElementById("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 async function doLogout() { await fetch("/api/admin/logout", { method: "POST" }); location.reload(); }
 
-function switchTab(name) {
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+function switchTab(name, title) {
+  document.querySelectorAll(".nav-btn[data-tab], .cp-dock button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+  if (title) document.getElementById("pageTitle").textContent = title;
+  toggleSide(false);
   if (name === "qr") renderQRStandee();
   if (name === "deploy") pollDeployStatus();
 }
@@ -446,14 +523,19 @@ async function loadDashboard() {
   try {
     const data = await api("/api/admin/dashboard");
     state = data;
-    document.getElementById("hdrShopName").textContent = (data.settings.shop_name || "Meera Medicose") + " CP";
+    document.getElementById("hdrShopName").textContent = data.settings.shop_name || "Meera Medicose";
     document.getElementById("stPending").textContent = data.stats.pending_orders;
     document.getElementById("stPayments").textContent = data.stats.pending_payments || 0;
     document.getElementById("stRefills").textContent = data.stats.due_refills;
     document.getElementById("stExpiry").textContent = data.stats.expiring_meds;
     document.getElementById("stMeds").textContent = data.stats.total_meds;
 
-    document.getElementById("vaultStatusPill").textContent = data.settings.encryption_enabled ? "AES-256 Locked" : "Plain JSON Mode";
+    document.getElementById("nbOrders").textContent = data.stats.pending_orders;
+    document.getElementById("nbPays").textContent = data.stats.pending_payments || 0;
+    document.getElementById("nbMeds").textContent = data.stats.total_meds;
+    document.getElementById("nbRefills").textContent = data.stats.due_refills;
+
+    document.getElementById("vaultStatusPill").innerHTML = data.settings.encryption_enabled ? '<i class="fa-solid fa-lock"></i> AES-256 Locked' : '<i class="fa-solid fa-lock-open"></i> Plain JSON Mode';
 
     document.getElementById("tgOpen").checked = !!data.settings.store_open;
     document.getElementById("tgUpi").checked = !!data.settings.upi_enabled;
@@ -480,9 +562,7 @@ async function loadDashboard() {
     document.getElementById("setRefillDays").value = data.settings.default_refill_days || 30;
     document.getElementById("setLang").value = data.settings.default_lang || "hi";
 
-    document.getElementById("upiWebhookUrl").textContent =
-      `${window.location.origin}/api/webhook/upi-sms?token=${encodeURIComponent(data.settings.upi_webhook_token || "")}`;
-
+    document.getElementById("upiWebhookUrl").textContent = `${window.location.origin}/api/webhook/upi-sms?token=${encodeURIComponent(data.settings.upi_webhook_token || "")}`;
     document.getElementById("webhookUrlText").textContent = window.location.origin + "/api/webhook/github";
     document.getElementById("setGitDir").value = data.settings.git_repo_dir || "";
     document.getElementById("setGitBranch").value = data.settings.git_branch || "main";
@@ -490,11 +570,7 @@ async function loadDashboard() {
     document.getElementById("setGitSecret").value = data.settings.git_webhook_secret || "";
     if (data.deploy) renderDeployStatus(data.deploy);
 
-    renderOrders();
-    renderPayments();
-    renderUpiInbox();
-    renderRefills();
-    renderMeds();
+    renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderMeds();
   } catch (e) {}
 }
 
@@ -502,11 +578,8 @@ async function testUpiWebhook() {
   const txt = document.getElementById("testSmsInput").value.trim();
   if (!txt) { toast("Paste a sample bank/UPI SMS first"); return; }
   try {
-    const res = await api("/api/admin/upi/test", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: txt, sender: "CP-Test" })
-    });
-    toast(res.matched ? `Auto-Verified Order ${res.matched_order}!` : `Logged UTR ${res.parsed_utr || "-"} (₹${res.parsed_amount}) in Inbox`);
+    const res = await api("/api/admin/upi/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: txt, sender: "CP-Test" }) });
+    toast(res.matched ? `Auto-Verified Order ${res.matched_order}!` : `Logged UTR ${res.parsed_utr || "-"} (₹${res.parsed_amount})`);
     document.getElementById("testSmsInput").value = "";
     loadDashboard();
   } catch (e) { toast(e.message); }
@@ -515,12 +588,12 @@ async function testUpiWebhook() {
 function renderUpiInbox() {
   const rows = state.upi_inbox || [];
   const tb = document.getElementById("upiInboxBody");
-  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No incoming UPI SMS/notification alerts received yet.</td></tr>'; return; }
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No incoming UPI credit alerts yet.</td></tr>'; return; }
   tb.innerHTML = rows.map(c => `<tr>
     <td><div>${esc((c.received_at || "").slice(0,16).replace("T"," "))}</div><div style="font-size:11px;color:#64748b;">${esc(c.sender || "Webhook")}</div></td>
     <td style="font-family:monospace;font-weight:700;">${esc(c.utr || "-")}</td>
     <td><strong>₹${Number(c.amount || 0).toFixed(2)}</strong></td>
-    <td>${c.matched_order_id ? `<span class="tag tag-done">${esc(c.matched_order_id)}</span>` : '<span class="tag tag-billed">Unmatched (Ready)</span>'}</td>
+    <td>${c.matched_order_id ? `<span class="tag tag-done">${esc(c.matched_order_id)}</span>` : '<span class="tag tag-billed">Ready</span>'}</td>
     <td style="font-size:12px;color:#475569;">${esc(c.snippet)}</td>
   </tr>`).join("");
 }
@@ -531,8 +604,8 @@ function renderOrders() {
   const tb = document.getElementById("ordersBody");
   if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No orders yet.</td></tr>'; return; }
   tb.innerHTML = rows.map(o => {
-    const itemsTxt = (o.items || []).map(i => `${esc(i.name)} x${i.qty}`).join(", ");
-    const rxBtn = o.prescription_img ? `<button class="btn btn-ghost btn-sm" onclick="viewRx('${esc(o.prescription_img)}')">View Parchi</button>` : "";
+    const itemsTxt = (o.items || []).map(i => `${esc(i.name)} &times;${i.qty}`).join(", ");
+    const rxBtn = o.prescription_img ? `<button class="btn btn-ghost btn-sm" onclick="viewRx('${esc(o.prescription_img)}')"><i class="fa-solid fa-image"></i> Parchi</button>` : "";
     const pBadge = o.payment_status === "paid" ? '<span class="tag tag-done">UPI PAID</span>'
       : o.payment_status === "submitted" ? `<span class="tag tag-pending">UTR: ${esc(o.utr)}</span>`
       : o.payment_status === "rejected" ? '<span class="tag tag-red">UTR REJECTED</span>'
@@ -555,11 +628,11 @@ function renderOrders() {
         </select>
       </td>
       <td style="display:flex;flex-wrap:wrap;gap:5px;">
-        <button class="btn btn-primary btn-sm" onclick="updateOrder('${esc(o.id)}')">Save</button>
-        <a class="btn btn-ghost btn-sm" href="/invoice/${encodeURIComponent(o.id)}" target="_blank">Bill/Print</a>
-        ${o.payment_status !== "paid" ? `<button class="btn btn-ghost btn-sm" onclick="genPayLink('${esc(o.id)}')">UPI Link</button>` : ""}
-        <a class="btn btn-wa btn-sm" href="${waLink}" target="_blank" rel="noopener">WhatsApp</a>
-        <button class="btn btn-danger btn-sm" onclick="deleteOrder('${esc(o.id)}')">Del</button>
+        <button class="btn btn-primary btn-sm" onclick="updateOrder('${esc(o.id)}')"><i class="fa-solid fa-check"></i> Save</button>
+        <a class="btn btn-ghost btn-sm" href="/invoice/${encodeURIComponent(o.id)}" target="_blank"><i class="fa-solid fa-print"></i> Bill</a>
+        ${o.payment_status !== "paid" ? `<button class="btn btn-ghost btn-sm" onclick="genPayLink('${esc(o.id)}')"><i class="fa-solid fa-qrcode"></i> Pay Link</button>` : ""}
+        <a class="btn btn-wa btn-sm" href="${waLink}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WA</a>
+        <button class="btn btn-danger btn-sm" onclick="deleteOrder('${esc(o.id)}')"><i class="fa-solid fa-trash"></i></button>
       </td>
     </tr>`;
   }).join("");
@@ -575,25 +648,20 @@ function renderPayments() {
       : p.status === "rejected" ? '<span class="tag tag-red">REJECTED</span>'
       : `<span class="tag tag-billed">${esc(p.status.toUpperCase())}</span>`;
     const acts = (p.status === "submitted" || p.status === "pending")
-      ? `<button class="btn btn-wa btn-sm" onclick="verifyPay('${esc(p.id)}','approve')">Approve Paid</button>
-         <button class="btn btn-danger btn-sm" onclick="verifyPay('${esc(p.id)}','reject')">Reject</button>`
+      ? `<button class="btn btn-wa btn-sm" onclick="verifyPay('${esc(p.id)}','approve')"><i class="fa-solid fa-check"></i> Approve</button>
+         <button class="btn btn-danger btn-sm" onclick="verifyPay('${esc(p.id)}','reject')"><i class="fa-solid fa-xmark"></i> Reject</button>`
       : `<a class="btn btn-ghost btn-sm" href="/pay/${encodeURIComponent(p.id)}" target="_blank">Receipt</a>`;
     return `<tr>
       <td><strong>${esc(p.id)}</strong><div style="font-size:11px;color:#64748b;">Order: ${esc(p.order_id)}</div></td>
       <td><strong>${esc(p.customer_name)}</strong><div>${esc(p.phone)}</div></td>
       <td><strong>₹${Number(p.amount || 0).toFixed(2)}</strong></td>
-      <td><div style="font-family:monospace;font-size:14px;font-weight:700;">${esc(p.utr || "Waiting for UTR")}</div><div style="margin-top:3px;">${tag}</div></td>
+      <td><div style="font-family:monospace;font-size:14px;font-weight:700;">${esc(p.utr || "Waiting")}</div><div style="margin-top:3px;">${tag}</div></td>
       <td style="display:flex;gap:6px;flex-wrap:wrap;">${acts}</td>
     </tr>`;
   }).join("");
 }
 
-async function verifyPay(id, action) {
-  await api("/api/admin/payments/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
-  toast(action === "approve" ? "Payment verified!" : "Payment rejected");
-  loadDashboard();
-}
-
+async function verifyPay(id, action) { await api("/api/admin/payments/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }); toast(action === "approve" ? "Payment verified!" : "Rejected"); loadDashboard(); }
 async function genPayLink(orderId) {
   try {
     await updateOrder(orderId, true);
@@ -603,30 +671,15 @@ async function genPayLink(orderId) {
     loadDashboard();
   } catch (e) { toast(e.message); }
 }
-
-function viewRx(img) {
-  document.getElementById("modalImg").src = "/api/admin/prescription/" + encodeURIComponent(img);
-  document.getElementById("imgModal").style.display = "flex";
-}
-
+function viewRx(img) { document.getElementById("modalImg").src = "/api/admin/prescription/" + encodeURIComponent(img); document.getElementById("imgModal").style.display = "flex"; }
 async function updateOrder(id, silent = false) {
   const bill = parseFloat(document.getElementById("bill-" + id).value || "0");
   const status = document.getElementById("st-" + id).value;
   await api("/api/admin/orders/update", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status, bill_amount: bill }) });
   if (!silent) { toast("Order updated"); loadDashboard(); }
 }
-
-async function deleteOrder(id) {
-  if (!confirm("Delete this order?")) return;
-  await api("/api/admin/orders/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-  loadDashboard();
-}
-
-function daysUntil(dateStr) {
-  if (!dateStr) return 999;
-  const now = new Date(); now.setHours(0,0,0,0);
-  return Math.round((new Date(dateStr + "T00:00:00") - now) / 86400000);
-}
+async function deleteOrder(id) { if (!confirm("Delete order?")) return; await api("/api/admin/orders/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); loadDashboard(); }
+function daysUntil(dateStr) { if (!dateStr) return 999; const now = new Date(); now.setHours(0,0,0,0); return Math.round((new Date(dateStr + "T00:00:00") - now) / 86400000); }
 
 function renderRefills() {
   const q = (document.getElementById("rfSearch").value || "").trim().toLowerCase();
@@ -645,9 +698,9 @@ function renderRefills() {
       <td>${esc(r.medicines)}<div style="font-size:11px;color:#64748b;">Cycle: ${r.cycle_days}d &bull; Last: ${esc(r.last_fill_date)}</div></td>
       <td>${badge}</td>
       <td style="display:flex;flex-wrap:wrap;gap:6px;">
-        <a class="btn btn-wa btn-sm" href="${waUrl}" target="_blank" rel="noopener" onclick="refillAction('${esc(r.id)}','reminded')">Remind</a>
-        <button class="btn btn-primary btn-sm" onclick="refillAction('${esc(r.id)}','refilled')">Refilled (+${r.cycle_days}d)</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteRefill('${esc(r.id)}')">Del</button>
+        <a class="btn btn-wa btn-sm" href="${waUrl}" target="_blank" rel="noopener" onclick="refillAction('${esc(r.id)}','reminded')"><i class="fa-brands fa-whatsapp"></i> Remind</a>
+        <button class="btn btn-primary btn-sm" onclick="refillAction('${esc(r.id)}','refilled')">+${r.cycle_days}d</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRefill('${esc(r.id)}')"><i class="fa-solid fa-trash"></i></button>
       </td>
     </tr>`;
   }).join("");
@@ -666,20 +719,10 @@ document.getElementById("refillForm").addEventListener("submit", async e => {
       last_fill_date: document.getElementById("rfDate").value
     })
   });
-  e.target.reset();
-  toast("Refill saved");
-  loadDashboard();
+  e.target.reset(); toast("Refill saved"); loadDashboard();
 });
-
-async function refillAction(id, action) {
-  await api("/api/admin/refills/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
-  loadDashboard();
-}
-async function deleteRefill(id) {
-  if (!confirm("Delete refill?")) return;
-  await api("/api/admin/refills/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-  loadDashboard();
-}
+async function refillAction(id, action) { await api("/api/admin/refills/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }); loadDashboard(); }
+async function deleteRefill(id) { if (!confirm("Delete refill?")) return; await api("/api/admin/refills/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); loadDashboard(); }
 
 function renderMeds() {
   const q = (document.getElementById("medSearch").value || "").trim().toLowerCase();
@@ -692,45 +735,74 @@ function renderMeds() {
     return true;
   });
   const tb = document.getElementById("medsBody");
-  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No products added yet.</td></tr>'; return; }
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No products yet. Tap "+ Load 10 Starter OTC" above to get started!</td></tr>'; return; }
   tb.innerHTML = rows.map(m => {
     const d = daysUntil(m.expiry_date);
     let expTag = esc(m.expiry_date || "-");
     if (m.expiry_date && d < 0) expTag = `<span class="tag tag-red">EXPIRED (${esc(m.expiry_date)})</span>`;
     else if (m.expiry_date && d <= 60) expTag = `<span class="tag tag-pending">In ${d}d (${esc(m.expiry_date)})</span>`;
-    const thumb = m.image_file ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px;">` : "";
+    const thumb = m.image_file ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" style="width:36px;height:36px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px;">` : "";
     return `<tr>
       <td>${thumb}<strong>${esc(m.name)}</strong> ${m.requires_rx ? '<span class="tag tag-red">Rx</span>' : ''} ${m.show_in_otc ? '<span class="tag tag-done">Live</span>' : ''}<div style="font-size:11px;color:#64748b;">${esc(m.category)} &bull; ${esc(m.pack_size || m.composition)}</div></td>
       <td>Rack: <strong>${esc(m.rack || "-")}</strong><div style="font-size:11px;color:#64748b;">Batch: ${esc(m.batch || "-")}</div></td>
       <td>MRP ₹${Number(m.mrp || 0).toFixed(0)} &rarr; <strong>₹${Number(m.sale_price || m.mrp || 0).toFixed(0)}</strong><div style="font-size:11px;color:#64748b;">Qty: ${m.qty} ${m.qty <= 5 ? '<span class="tag tag-red">Low</span>' : ""}</div></td>
       <td>${expTag}</td>
-      <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-sm" onclick="editMed('${esc(m.id)}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deleteMed('${esc(m.id)}')">Del</button></td>
+      <td style="display:flex;gap:5px;"><button class="btn btn-ghost btn-sm" onclick="editMed('${esc(m.id)}')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-danger btn-sm" onclick="deleteMed('${esc(m.id)}')"><i class="fa-solid fa-trash"></i></button></td>
     </tr>`;
   }).join("");
 }
 
+function editMed(id) {
+  const m = (state.medicines || []).find(x => x.id === id);
+  if (!m) return;
+  document.getElementById("mId").value = m.id;
+  document.getElementById("mName").value = m.name || "";
+  document.getElementById("mCat").value = m.category || "Medicines";
+  document.getElementById("mComp").value = m.composition || "";
+  document.getElementById("mMfg").value = m.manufacturer || "";
+  document.getElementById("mPack").value = m.pack_size || "";
+  document.getElementById("mMRP").value = m.mrp || 0;
+  document.getElementById("mSale").value = m.sale_price || m.mrp || 0;
+  document.getElementById("mQty").value = m.qty || 0;
+  document.getElementById("mRack").value = m.rack || "";
+  document.getElementById("mBatch").value = m.batch || "";
+  document.getElementById("mExp").value = m.expiry_date || "";
+  document.getElementById("mDesc").value = m.description || "";
+  document.getElementById("mRx").checked = !!m.requires_rx;
+  document.getElementById("mOTC").checked = !!m.show_in_otc;
+  document.getElementById("medFormTitle").textContent = "Editing: " + m.name;
+  document.getElementById("cancelEditBtn").style.display = "inline-flex";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function resetMedForm() {
+  document.getElementById("medForm").reset();
+  document.getElementById("mId").value = "";
+  document.getElementById("mOTC").checked = true;
+  document.getElementById("medFormTitle").innerHTML = '<i class="fa-solid fa-pills" style="color:#0f766e;"></i> Add / Edit Pharmacy Product';
+  document.getElementById("cancelEditBtn").style.display = "none";
+}
+async function seedStarter() { const res = await api("/api/admin/medicines/seed", { method: "POST" }); toast(res.added > 0 ? `Added ${res.added} starter products!` : "Already loaded"); loadDashboard(); }
+async function restoreVault(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  if (!confirm("Restore vault from this ZIP?")) { input.value = ""; return; }
+  const fd = new FormData(); fd.append("backup", f);
+  try { const res = await api("/api/admin/restore", { method: "POST", body: fd }); toast(`Restored ${res.restored_files} files!`); loadDashboard(); }
+  catch (e) { toast(e.message); }
+  input.value = "";
+}
+
 function compressProductPhoto(file) {
   return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onerror = reject;
+    const r = new FileReader(); r.onerror = reject;
     r.onload = () => {
-      const img = new Image();
-      img.onerror = reject;
+      const img = new Image(); img.onerror = reject;
       img.onload = () => {
-        const maxD = 800;
-        let w = img.width, h = img.height;
-        if (w > maxD || h > maxD) {
-          if (w > h) { h = Math.round(h * maxD / w); w = maxD; }
-          else { w = Math.round(w * maxD / h); h = maxD; }
-        }
-        const c = document.createElement("canvas");
-        c.width = w; c.height = h;
-        c.getContext("2d").drawImage(img, 0, 0, w, h);
-        c.toBlob(b => resolve(b), "image/jpeg", 0.78);
-      };
-      img.src = r.result;
-    };
-    r.readAsDataURL(file);
+        const maxD = 800; let w = img.width, h = img.height;
+        if (w > maxD || h > maxD) { if (w > h) { h = Math.round(h * maxD / w); w = maxD; } else { w = Math.round(w * maxD / h); h = maxD; } }
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h); c.toBlob(b => resolve(b), "image/jpeg", 0.78);
+      }; img.src = r.result;
+    }; r.readAsDataURL(file);
   });
 }
 
@@ -741,8 +813,7 @@ document.getElementById("medForm").addEventListener("submit", async e => {
   if (fileEl.files && fileEl.files[0]) {
     try {
       const blob = await compressProductPhoto(fileEl.files[0]);
-      const fd = new FormData();
-      fd.append("image", blob, "prod.jpg");
+      const fd = new FormData(); fd.append("image", blob, "prod.jpg");
       const up = await api("/api/admin/medicines/upload", { method: "POST", body: fd });
       imageFile = up.image_file || "";
     } catch (err) { toast("Photo upload failed: " + err.message); return; }
@@ -768,16 +839,9 @@ document.getElementById("medForm").addEventListener("submit", async e => {
       show_in_otc: document.getElementById("mOTC").checked
     })
   });
-  resetMedForm();
-  toast("Product saved");
-  loadDashboard();
+  resetMedForm(); toast("Product saved"); loadDashboard();
 });
-
-async function deleteMed(id) {
-  if (!confirm("Delete product?")) return;
-  await api("/api/admin/medicines/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-  loadDashboard();
-}
+async function deleteMed(id) { if (!confirm("Delete product?")) return; await api("/api/admin/medicines/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); loadDashboard(); }
 
 function renderDeployStatus(d) {
   const badge = document.getElementById("deployStateBadge");
@@ -793,10 +857,7 @@ async function pollDeployStatus() {
     else if (d.state !== "building" && deployPoller) { clearInterval(deployPoller); deployPoller = null; }
   } catch (e) {}
 }
-async function triggerBuild() {
-  try { await api("/api/admin/deploy/trigger", { method: "POST" }); toast("Build started..."); pollDeployStatus(); }
-  catch (e) { toast(e.message); }
-}
+async function triggerBuild() { try { await api("/api/admin/deploy/trigger", { method: "POST" }); toast("Build started..."); pollDeployStatus(); } catch (e) { toast(e.message); } }
 
 document.getElementById("deployConfigForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -827,8 +888,7 @@ async function saveToggles() {
       upi_auto_match_amount: document.getElementById("tgUpiAmtMatch").checked
     })
   });
-  toast("Controls updated");
-  loadDashboard();
+  toast("Controls updated"); loadDashboard();
 }
 
 document.getElementById("settingsForm").addEventListener("submit", async e => {
@@ -853,94 +913,31 @@ document.getElementById("settingsForm").addEventListener("submit", async e => {
       new_pin: document.getElementById("setNewPin").value.trim()
     })
   });
-  document.getElementById("setNewPin").value = "";
-  toast("Shop & UPI settings saved");
-  loadDashboard();
+  document.getElementById("setNewPin").value = ""; toast("Profile saved"); loadDashboard();
 });
 
 function exportCSV(kind) {
   let rows = [], headers = [];
-  if (kind === "orders") {
-    headers = ["ID","CreatedAt","Customer","Phone","Address","BillAmount","PayMethod","PayStatus","UTR","Status"];
-    rows = (state.orders || []).map(o => [o.id, o.created_at, o.customer_name, o.phone, o.address, o.bill_amount, o.payment_method, o.payment_status, o.utr, o.status]);
-  } else if (kind === "payments") {
-    headers = ["PayID","OrderID","Customer","Phone","Amount","UTR","Status","VerifiedBy","CreatedAt"];
-    rows = (state.payments || []).map(p => [p.id, p.order_id, p.customer_name, p.phone, p.amount, p.utr, p.status, p.verified_by, p.created_at]);
-  } else if (kind === "refills") {
-    headers = ["ID","Patient","Phone","Condition","Medicines","CycleDays","LastFill","NextDue"];
-    rows = (state.refills || []).map(r => [r.id, r.patient_name, r.phone, r.condition, r.medicines, r.cycle_days, r.last_fill_date, r.next_due_date]);
-  } else {
-    headers = ["ID","Name","Category","Composition","Pack","Rack","MRP","SalePrice","Qty","Expiry","Rx","Live"];
-    rows = (state.medicines || []).map(m => [m.id, m.name, m.category, m.composition, m.pack_size, m.rack, m.mrp, m.sale_price, m.qty, m.expiry_date, m.requires_rx, m.show_in_otc]);
-  }
+  if (kind === "orders") { headers = ["ID","CreatedAt","Customer","Phone","Address","BillAmount","PayMethod","PayStatus","UTR","Status"]; rows = (state.orders || []).map(o => [o.id, o.created_at, o.customer_name, o.phone, o.address, o.bill_amount, o.payment_method, o.payment_status, o.utr, o.status]); }
+  else if (kind === "payments") { headers = ["PayID","OrderID","Customer","Phone","Amount","UTR","Status","VerifiedBy","CreatedAt"]; rows = (state.payments || []).map(p => [p.id, p.order_id, p.customer_name, p.phone, p.amount, p.utr, p.status, p.verified_by, p.created_at]); }
+  else if (kind === "refills") { headers = ["ID","Patient","Phone","Condition","Medicines","CycleDays","LastFill","NextDue"]; rows = (state.refills || []).map(r => [r.id, r.patient_name, r.phone, r.condition, r.medicines, r.cycle_days, r.last_fill_date, r.next_due_date]); }
+  else { headers = ["ID","Name","Category","Composition","Pack","Rack","MRP","SalePrice","Qty","Expiry","Rx","Live"]; rows = (state.medicines || []).map(m => [m.id, m.name, m.category, m.composition, m.pack_size, m.rack, m.mrp, m.sale_price, m.qty, m.expiry_date, m.requires_rx, m.show_in_otc]); }
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-  a.download = `meera-medicose-${kind}-${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = `medico-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click();
 }
 
 function renderQRStandee() {
   const url = window.location.origin + "/";
   document.getElementById("qrShopName").textContent = state.settings.shop_name || "Meera Medicose";
   document.getElementById("qrUrlText").textContent = url;
-  document.getElementById("qrCanvasWrap").innerHTML = `<img src="/api/public/qr?data=${encodeURIComponent(url)}" alt="Store QR Code" style="width:220px;height:220px;border-radius:8px;border:1px solid #e2e8f0;">`;
+  document.getElementById("qrCanvasWrap").innerHTML = `<img src="/api/public/qr?data=${encodeURIComponent(url)}" alt="Store QR Code" style="width:220px;height:220px;border-radius:10px;border:1px solid #e2e8f0;">`;
 }
 
-
-function editMed(id) {
-  const m = (state.medicines || []).find(x => x.id === id);
-  if (!m) return;
-  document.getElementById("mId").value = m.id;
-  document.getElementById("mName").value = m.name || "";
-  document.getElementById("mCat").value = m.category || "Medicines";
-  document.getElementById("mComp").value = m.composition || "";
-  document.getElementById("mMfg").value = m.manufacturer || "";
-  document.getElementById("mPack").value = m.pack_size || "";
-  document.getElementById("mMRP").value = m.mrp || 0;
-  document.getElementById("mSale").value = m.sale_price || m.mrp || 0;
-  document.getElementById("mQty").value = m.qty || 0;
-  document.getElementById("mRack").value = m.rack || "";
-  document.getElementById("mBatch").value = m.batch || "";
-  document.getElementById("mExp").value = m.expiry_date || "";
-  document.getElementById("mDesc").value = m.description || "";
-  document.getElementById("mRx").checked = !!m.requires_rx;
-  document.getElementById("mOTC").checked = !!m.show_in_otc;
-  document.getElementById("medFormTitle").textContent = "Editing: " + m.name;
-  document.getElementById("cancelEditBtn").style.display = "inline-flex";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-function resetMedForm() {
-  document.getElementById("medForm").reset();
-  document.getElementById("mId").value = "";
-  document.getElementById("mOTC").checked = true;
-  document.getElementById("medFormTitle").textContent = "Add / Edit Pharmacy Product";
-  document.getElementById("cancelEditBtn").style.display = "none";
-}
-async function seedStarter() {
-  const res = await api("/api/admin/medicines/seed", { method: "POST" });
-  toast(res.added > 0 ? `Added ${res.added} starter OTC products!` : "Starter products already loaded");
-  loadDashboard();
-}
-async function restoreVault(input) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  if (!confirm("Restore vault from this ZIP? Current JSON data will be replaced.")) { input.value = ""; return; }
-  const fd = new FormData();
-  fd.append("backup", f);
-  try {
-    const res = await api("/api/admin/restore", { method: "POST", body: fd });
-    toast(`Restored ${res.restored_files} vault files!`);
-    loadDashboard();
-  } catch (e) { toast(e.message); }
-  input.value = "";
-}
 let lastOrderTotal = -1;
 function playNewOrderChime() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = "sine"; osc.frequency.value = 880;
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);

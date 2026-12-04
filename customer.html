@@ -6,97 +6,122 @@
 <title>Meera Medicose — Online Pharmacy</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <meta name="theme-color" content="#0f766e">
 <style>
   :root {
-    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
-    --primary: #0f766e; --primary-d: #115e59; --accent: #ecfdf5;
+    --bg: #f4f7f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --primary: #0f766e; --primary-d: #115e59; --primary-soft: #ecfdf5;
     --border: #e2e8f0; --danger: #dc2626; --warn: #d97706; --wa: #16a34a;
+    --shadow-sm: 0 2px 8px rgba(15,23,42,0.05);
+    --shadow-md: 0 10px 28px rgba(15,23,42,0.09);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
-  .topbar { position: sticky; top: 0; z-index: 30; background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; padding: 12px 14px; box-shadow: 0 2px 12px rgba(15,23,42,0.15); }
-  .topbar-in { max-width: 1080px; margin: 0 auto; }
+  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+  /* STICKY GLASS HEADER */
+  .topbar { position: sticky; top: 0; z-index: 30; background: linear-gradient(135deg, #0b3b36 0%, #0f766e 60%, #0d9488 100%); color: #fff; padding: 12px 14px 14px; box-shadow: 0 6px 24px rgba(15,118,110,0.22); }
+  .topbar-in { max-width: 1100px; margin: 0 auto; }
   .top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .brand-left { display: flex; align-items: center; gap: 10px; }
-  .menu-btn { width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14); color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-  .brand h1 { font-size: 18px; font-weight: 800; line-height: 1.15; }
-  .brand p { font-size: 11px; opacity: 0.9; }
-  .top-btns { display: flex; gap: 6px; }
-  .chip-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .search-bar { margin-top: 10px; }
-  .search-bar input { width: 100%; padding: 10px 14px; border-radius: 12px; border: none; font-size: 14px; outline: none; }
+  .brand-left { display: flex; align-items: center; gap: 11px; }
+  .menu-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.14); color: #fff; font-size: 17px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+  .menu-btn:hover { background: rgba(255,255,255,0.24); }
+  .brand-mark { display: flex; align-items: center; gap: 8px; }
+  .brand-icon { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #99f6e4; }
+  .brand h1 { font-size: 18px; font-weight: 800; line-height: 1.15; letter-spacing: -0.2px; }
+  .brand p { font-size: 11px; opacity: 0.88; margin-top: 1px; }
+  .chip-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .search-wrap { margin-top: 11px; position: relative; }
+  .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+  .search-wrap input { width: 100%; padding: 11px 14px 11px 40px; border-radius: 14px; border: none; font-size: 14px; outline: none; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
 
   /* SLIDE-OUT SIDEBAR DRAWER */
-  .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 60; backdrop-filter: blur(2px); }
+  .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 60; backdrop-filter: blur(3px); }
   .drawer-bg.open { display: block; }
-  .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 286px; max-width: 84vw; background: #fff; z-index: 65; transform: translateX(-100%); transition: transform .22s ease; display: flex; flex-direction: column; box-shadow: 8px 0 30px rgba(0,0,0,0.22); }
+  .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 294px; max-width: 85vw; background: #fff; z-index: 65; transform: translateX(-100%); transition: transform .24s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; box-shadow: 12px 0 36px rgba(0,0,0,0.24); }
   .drawer.open { transform: translateX(0); }
-  .drawer-hdr { background: linear-gradient(135deg, #0b1f3a, #0f766e); color: #fff; padding: 20px 16px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .drawer-hdr { background: linear-gradient(135deg, #0b1f3a, #0f766e); color: #fff; padding: 22px 18px 18px; display: flex; justify-content: space-between; align-items: flex-start; }
   .drawer-body { padding: 12px; overflow-y: auto; flex: 1; }
-  .d-sec { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 12px 8px 6px; }
-  .d-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 11px; border: none; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
-  .d-item:hover, .d-item.active { background: var(--accent); color: var(--primary-d); }
-  .drawer-foot { padding: 12px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .d-sec { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin: 14px 10px 6px; }
+  .d-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; border: none; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; transition: background .15s; }
+  .d-item i { width: 18px; text-align: center; color: var(--primary); font-size: 15px; }
+  .d-item:hover, .d-item.active { background: var(--primary-soft); color: var(--primary-d); }
+  .drawer-foot { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 14px; }
-  .rx-banner { background: #fff; border: 1px solid #99f6e4; border-radius: 16px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-  .rx-banner h2 { font-size: 15px; color: var(--primary-d); }
-  .rx-banner p { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 14px; }
+
+  /* TRUST STRIP */
+  .trust-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .trust-pill { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 11px; font-weight: 700; color: #334155; box-shadow: var(--shadow-sm); text-align: center; }
+  .trust-pill i { color: var(--primary); font-size: 14px; }
+
+  /* HERO PRESCRIPTION CARD */
+  .rx-banner { background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%); border: 1.5px solid #99f6e4; border-radius: 18px; padding: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .rx-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
+  .rx-ico { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; box-shadow: 0 6px 16px rgba(15,118,110,0.25); }
+  .rx-banner h2 { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .rx-banner p { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+  /* CATEGORIES */
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; scrollbar-width: none; }
   .cats::-webkit-scrollbar { display: none; }
-  .cat { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .cat.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .cat { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow-sm); transition: all .15s; }
+  .cat i { font-size: 12px; color: var(--primary); }
+  .cat.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 4px 12px rgba(15,118,110,0.28); }
+  .cat.active i { color: #fff; }
+
+  /* PRODUCT GRID */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
-  .pcard { background: var(--card); border: 1px solid var(--border); border-radius: 15px; overflow: hidden; display: flex; flex-direction: column; transition: transform .12s, box-shadow .15s; }
-  .pcard:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
-  .pimg-wrap { height: 128px; background: #f8fafc; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+  .pcard { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); transition: transform .15s, box-shadow .18s; }
+  .pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .pimg-wrap { height: 132px; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
   .pimg-wrap img { width: 100%; height: 100%; object-fit: cover; }
-  .p-icon { font-size: 38px; opacity: 0.7; }
-  .rx-tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .p-icon { font-size: 38px; color: #0f766e; opacity: 0.45; }
+  .rx-tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
   .rx-tag.rx { background: #fee2e2; color: #991b1b; }
   .rx-tag.otc { background: #dcfce7; color: #166534; }
-  .off-tag { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #0f766e; color: #fff; }
-  .pbody { padding: 11px; flex: 1; display: flex; flex-direction: column; }
-  .pname { font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.3; }
+  .off-tag { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: #0f172a; color: #5eead4; }
+  .pbody { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+  .pname { font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.3; color: var(--ink); }
   .psub { font-size: 11px; color: var(--muted); margin-top: 3px; }
   .pprice { margin-top: 8px; display: flex; align-items: baseline; gap: 6px; }
-  .sale { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .sale { font-size: 17px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
   .mrp { font-size: 12px; color: var(--muted); text-decoration: line-through; }
   .pfoot { margin-top: auto; padding-top: 10px; }
-  .btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { background: var(--primary-d); }
+  .btn { border: none; border-radius: 11px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; transition: transform .1s, background .15s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; box-shadow: 0 4px 12px rgba(15,118,110,0.22); }
   .btn-wa { background: var(--wa); color: #fff; }
   .btn-ghost { background: #e2e8f0; color: var(--ink); }
   .btn-full { width: 100%; }
-  .qty-row { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--primary); border-radius: 10px; overflow: hidden; }
-  .qty-row button { width: 34px; height: 34px; border: none; background: var(--accent); color: var(--primary-d); font-size: 16px; font-weight: 800; cursor: pointer; }
-  .qty-row span { font-weight: 700; font-size: 14px; }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid var(--primary); border-radius: 11px; overflow: hidden; background: #fff; }
+  .qty-row button { width: 34px; height: 34px; border: none; background: var(--primary-soft); color: var(--primary-d); font-size: 13px; font-weight: 800; cursor: pointer; }
+  .qty-row span { font-weight: 800; font-size: 14px; color: var(--primary-d); }
 
   /* NATIVE-STYLE BOTTOM DOCK */
-  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255,255,255,0.96); backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; box-shadow: 0 -4px 20px rgba(15,23,42,0.08); }
-  .dock-btn { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; border-radius: 10px; cursor: pointer; position: relative; font-size: 10px; font-weight: 700; }
-  .dock-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255,255,255,0.94); backdrop-filter: blur(14px); border-top: 1px solid var(--border); padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; box-shadow: 0 -6px 24px rgba(15,23,42,0.08); }
+  .dock-btn { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 2px; border-radius: 12px; cursor: pointer; position: relative; font-size: 10px; font-weight: 700; transition: color .15s; }
+  .dock-btn i { font-size: 18px; }
   .dock-btn.active { color: var(--primary); }
-  .dock-btn.rx-center { background: var(--primary); color: #fff; border-radius: 14px; padding: 6px 4px; box-shadow: 0 4px 12px rgba(15,118,110,0.35); }
-  .dock-badge { position: absolute; top: 0; right: 16%; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; min-width: 17px; height: 17px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .dock-btn.rx-center { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; border-radius: 15px; padding: 7px 4px; box-shadow: 0 6px 16px rgba(15,118,110,0.38); transform: translateY(-4px); }
+  .dock-badge { position: absolute; top: 0; right: 16%; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #fff; }
 
-  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 70; align-items: flex-end; justify-content: center; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.62); z-index: 70; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); }
   @media(min-width:640px) { .modal-bg { align-items: center; padding: 16px; } }
-  .modal-card { background: #fff; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px; }
-  @media(min-width:640px) { .modal-card { border-radius: 20px; } }
-  .m-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-  .close-x { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 999px; font-size: 18px; cursor: pointer; }
-  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 9px 0 4px; }
-  input[type=text], input[type=tel], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .modal-card { background: #fff; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+  @media(min-width:640px) { .modal-card { border-radius: 22px; } }
+  .m-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .close-x { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 999px; font-size: 15px; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=tel], textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--primary); }
   .pay-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-  .pay-card { border: 2px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; text-align: center; }
-  .pay-card.selected { border-color: var(--primary); background: var(--accent); }
-  .summary-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 12px 0; font-size: 13px; }
-  .sum-row { display: flex; justify-content: space-between; margin: 4px 0; }
-  .err-box { display: none; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 10px; }
-  .empty { text-align: center; padding: 36px 16px; color: var(--muted); background: #fff; border-radius: 16px; border: 1px solid var(--border); }
+  .pay-card { border: 2px solid var(--border); border-radius: 13px; padding: 11px; cursor: pointer; text-align: center; transition: all .15s; }
+  .pay-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .summary-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin: 12px 0; font-size: 13px; }
+  .sum-row { display: flex; justify-content: space-between; margin: 5px 0; }
+  .err-box { display: none; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; padding: 10px 12px; border-radius: 11px; font-size: 12px; margin-bottom: 10px; }
+  .empty { text-align: center; padding: 38px 18px; color: var(--muted); background: #fff; border-radius: 18px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
 </style>
 </head>
 <body>
@@ -106,29 +131,29 @@
 <aside class="drawer" id="drawer">
   <div class="drawer-hdr">
     <div>
-      <div style="font-size:17px;font-weight:800;" id="dShopName">Meera Medicose</div>
-      <div style="font-size:11px;opacity:.85;margin-top:2px;" id="dShopAddr">Genuine Medicines &bull; Fast Delivery</div>
-      <div id="dOpenBadge" style="display:inline-block;margin-top:8px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.28);color:#a7f3d0;">Open Now</div>
+      <div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-prescription-bottle-medical" style="color:#5eead4;"></i><span id="dShopName">Meera Medicose</span></div>
+      <div style="font-size:11px;opacity:.85;margin-top:4px;" id="dShopAddr">Genuine Medicines &bull; Fast Local Delivery</div>
+      <div id="dOpenBadge" style="display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.28);color:#a7f3d0;"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Open Now</div>
     </div>
-    <button class="close-x" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="toggleDrawer(false)">&times;</button>
+    <button class="close-x" style="background:rgba(255,255,255,0.16);color:#fff;" onclick="toggleDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div class="drawer-body">
     <div class="d-sec">Quick Actions</div>
-    <button class="d-item" onclick="toggleDrawer(false);window.scrollTo({top:0,behavior:'smooth'})">&#127968; Home</button>
-    <button class="d-item" onclick="toggleDrawer(false);openCheckout(true)">&#128247; Upload Prescription (Parchi)</button>
-    <button class="d-item" onclick="toggleDrawer(false);openTrackModal()">&#128230; Track My Order</button>
-    <a class="d-item" id="dWaHelp" target="_blank" rel="noopener" style="display:none;">&#128172; WhatsApp Pharmacist</a>
+    <button class="d-item" onclick="toggleDrawer(false);setCat('All');window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i> Home</button>
+    <button class="d-item" onclick="toggleDrawer(false);openCheckout(true)"><i class="fa-solid fa-file-prescription"></i> Upload Prescription (Parchi)</button>
+    <button class="d-item" onclick="toggleDrawer(false);openTrackModal()"><i class="fa-solid fa-truck-fast"></i> Track My Order</button>
+    <a class="d-item" id="dWaHelp" target="_blank" rel="noopener" style="display:none;"><i class="fa-brands fa-whatsapp" style="color:#16a34a;"></i> WhatsApp Pharmacist</a>
 
     <div class="d-sec">Categories</div>
     <div id="drawerCats"></div>
 
-    <div class="d-sec">Staff</div>
-    <a class="d-item" href="/cp">&#9881;&#65039; Staff Control Panel</a>
-    <a class="d-item" href="/pay-panel">&#128179; MeeraPay Gateway Panel</a>
+    <div class="d-sec">Staff Portals</div>
+    <a class="d-item" href="/cp"><i class="fa-solid fa-sliders"></i> Staff Control Panel</a>
+    <a class="d-item" href="/pay-panel"><i class="fa-solid fa-building-columns"></i> MeeraPay Gateway Panel</a>
   </div>
   <div class="drawer-foot">
-    <span>Language</span>
-    <button class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" onclick="toggleLang()">हिंदी / EN</button>
+    <span><i class="fa-solid fa-language"></i> Language</span>
+    <button class="btn btn-ghost" style="padding:6px 11px;font-size:12px;" onclick="toggleLang()">हिंदी / EN</button>
   </div>
 </aside>
 
@@ -136,29 +161,40 @@
   <div class="topbar-in">
     <div class="top-row">
       <div class="brand-left">
-        <button class="menu-btn" type="button" aria-label="Menu" onclick="toggleDrawer(true)">&#9776;</button>
-        <div class="brand">
-          <h1 id="shopName">Meera Medicose</h1>
-          <p id="shopTagline">30-Min Local Delivery &amp; Genuine Medicines</p>
+        <button class="menu-btn" type="button" aria-label="Menu" onclick="toggleDrawer(true)"><i class="fa-solid fa-bars"></i></button>
+        <div class="brand-mark">
+          <div class="brand-icon"><i class="fa-solid fa-mortar-pestle"></i></div>
+          <div class="brand">
+            <h1 id="shopName">Meera Medicose</h1>
+            <p id="shopTagline">30-Min Local Delivery &amp; Genuine Medicines</p>
+          </div>
         </div>
       </div>
-      <div class="top-btns">
-        <button class="chip-btn" id="langBtn" type="button" onclick="toggleLang()">English</button>
-      </div>
+      <button class="chip-btn" id="langBtn" type="button" onclick="toggleLang()"><i class="fa-solid fa-globe"></i><span>English</span></button>
     </div>
-    <div class="search-bar">
+    <div class="search-wrap">
+      <i class="fa-solid fa-magnifying-glass"></i>
       <input type="text" id="searchInput" placeholder="Search medicines, salt, baby care, wellness..." oninput="renderCatalog()">
     </div>
   </div>
 </div>
 
 <div class="wrap">
+  <div class="trust-strip">
+    <div class="trust-pill"><i class="fa-solid fa-truck-fast"></i><span>30-Min Delivery</span></div>
+    <div class="trust-pill"><i class="fa-solid fa-shield-halved"></i><span>100% Genuine</span></div>
+    <div class="trust-pill"><i class="fa-solid fa-qrcode"></i><span>Instant UPI</span></div>
+  </div>
+
   <div class="rx-banner" id="rxBanner">
-    <div>
-      <h2 data-i18n="rxHead">Have a Doctor's Prescription (Parchi)?</h2>
-      <p data-i18n="rxSub">Upload photo directly &mdash; our pharmacist will pack &amp; confirm bill on WhatsApp</p>
+    <div class="rx-left">
+      <div class="rx-ico"><i class="fa-solid fa-file-prescription"></i></div>
+      <div>
+        <h2 data-i18n="rxHead">Have a Doctor's Prescription (Parchi)?</h2>
+        <p data-i18n="rxSub">Upload photo directly &mdash; our pharmacist will pack &amp; confirm bill on WhatsApp</p>
+      </div>
     </div>
-    <button class="btn btn-primary" type="button" onclick="openCheckout(true)" data-i18n="rxBtn">Upload Parchi</button>
+    <button class="btn btn-primary" type="button" onclick="openCheckout(true)"><i class="fa-solid fa-camera"></i><span data-i18n="rxBtn">Upload Parchi</span></button>
   </div>
 
   <div class="cats" id="catBar"></div>
@@ -168,24 +204,24 @@
 <!-- BOTTOM DOCK NAVIGATION -->
 <nav class="dock" aria-label="Bottom navigation">
   <button class="dock-btn active" id="dkHome" onclick="setDock('dkHome');setCat('All');window.scrollTo({top:0,behavior:'smooth'})">
-    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+    <i class="fa-solid fa-house"></i>
     <span data-i18n="dkHome">Home</span>
   </button>
   <button class="dock-btn" id="dkMenu" onclick="toggleDrawer(true)">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <i class="fa-solid fa-table-cells-large"></i>
     <span data-i18n="dkCats">Menu</span>
   </button>
   <button class="dock-btn rx-center" onclick="openCheckout(true)">
-    <svg viewBox="0 0 24 24"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    <i class="fa-solid fa-camera"></i>
     <span data-i18n="dkParchi">Parchi</span>
   </button>
   <button class="dock-btn" id="dkCart" onclick="openCheckout(false)">
     <span class="dock-badge" id="dockCartBadge">0</span>
-    <svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.8l2-8H6.2"/></svg>
+    <i class="fa-solid fa-bag-shopping"></i>
     <span id="dockCartLbl" data-i18n="dkCart">Cart</span>
   </button>
   <button class="dock-btn" id="dkTrack" onclick="openTrackModal()">
-    <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <i class="fa-solid fa-location-crosshairs"></i>
     <span data-i18n="dkTrack">Track</span>
   </button>
 </nav>
@@ -195,7 +231,7 @@
   <div class="modal-card">
     <div class="m-hdr">
       <strong id="dTitle">Product Details</strong>
-      <button class="close-x" onclick="document.getElementById('detailModal').style.display='none'">&times;</button>
+      <button class="close-x" onclick="document.getElementById('detailModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div id="dBody"></div>
   </div>
@@ -205,16 +241,16 @@
 <div class="modal-bg" id="checkoutModal" onclick="if(event.target===this)this.style.display='none'">
   <div class="modal-card">
     <div class="m-hdr">
-      <strong data-i18n="orderTitle">Complete Your Order</strong>
-      <button class="close-x" onclick="document.getElementById('checkoutModal').style.display='none'">&times;</button>
+      <strong><i class="fa-solid fa-bag-shopping" style="color:#0f766e;margin-right:6px;"></i><span data-i18n="orderTitle">Complete Your Order</span></strong>
+      <button class="close-x" onclick="document.getElementById('checkoutModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div id="chkErr" class="err-box"></div>
     <div id="chkCartList"></div>
 
-    <div id="chkRxBox" style="margin:10px 0;padding:12px;border:1.5px dashed #0f766e;border-radius:12px;background:#f8fafc;">
-      <label for="rxFile" style="margin:0 0 6px;color:#0f766e;" data-i18n="rxUploadLbl">Upload Prescription Photo (Required for Rx items)</label>
+    <div id="chkRxBox" style="margin:10px 0;padding:12px;border:1.5px dashed #0f766e;border-radius:13px;background:#f0fdfa;">
+      <label for="rxFile" style="margin:0 0 6px;color:#0f766e;"><i class="fa-solid fa-camera"></i> <span data-i18n="rxUploadLbl">Upload Prescription Photo (Required for Rx items)</span></label>
       <input type="file" id="rxFile" accept="image/*" capture="environment">
-      <div id="rxPreviewInfo" style="font-size:11px;color:#64748b;margin-top:4px;"></div>
+      <div id="rxPreviewInfo" style="font-size:11px;color:#0f766e;margin-top:4px;font-weight:600;"></div>
     </div>
 
     <form id="checkoutForm">
@@ -233,25 +269,25 @@
       <label data-i18n="payModeLbl">Payment Method</label>
       <div class="pay-opt" id="payOptions">
         <div class="pay-card selected" id="optUpi" onclick="selectPay('upi')">
-          <div style="font-weight:800;color:#0f766e;">UPI Instant Pay</div>
-          <div style="font-size:11px;color:#64748b;">GPay / PhonePe / Paytm QR</div>
+          <div style="font-weight:800;color:#0f766e;"><i class="fa-solid fa-bolt"></i> UPI Instant Pay</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;">GPay / PhonePe / Paytm QR</div>
         </div>
         <div class="pay-card" id="optCod" onclick="selectPay('cod')">
-          <div style="font-weight:800;">Cash on Delivery</div>
-          <div style="font-size:11px;color:#64748b;">Pay at doorstep</div>
+          <div style="font-weight:800;"><i class="fa-solid fa-money-bill-wave" style="color:#16a34a;"></i> Cash on Delivery</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;">Pay at doorstep</div>
         </div>
       </div>
 
       <div class="summary-box" id="chkSummary"></div>
-      <button class="btn btn-primary btn-full" id="placeOrderBtn" type="submit" style="padding:13px;font-size:15px;" data-i18n="placeBtn">Place Order</button>
+      <button class="btn btn-primary btn-full" id="placeOrderBtn" type="submit" style="padding:13px;font-size:15px;"><i class="fa-solid fa-check-circle"></i> <span data-i18n="placeBtn">Place Order</span></button>
     </form>
 
-    <div id="codSuccessBox" style="display:none;text-align:center;padding:16px 4px;">
-      <div style="font-size:40px;">&#9989;</div>
-      <h3 style="margin-top:6px;" data-i18n="ordPlaced">Order Placed Successfully!</h3>
-      <div id="codOrdId" style="font-family:monospace;font-weight:800;background:#ecfdf5;color:#0f766e;padding:6px 12px;border-radius:8px;display:inline-block;margin:8px 0;"></div>
-      <p style="font-size:13px;color:#475569;margin-bottom:12px;">Track your order anytime using this Order ID.</p>
-      <a class="btn btn-wa btn-full" id="codWaBtn" target="_blank" rel="noopener">Confirm on WhatsApp</a>
+    <div id="codSuccessBox" style="display:none;text-align:center;padding:18px 4px;">
+      <i class="fa-solid fa-circle-check" style="font-size:48px;color:#16a34a;"></i>
+      <h3 style="margin-top:10px;" data-i18n="ordPlaced">Order Placed Successfully!</h3>
+      <div id="codOrdId" style="font-family:monospace;font-weight:800;background:#ecfdf5;color:#0f766e;padding:6px 14px;border-radius:9px;display:inline-block;margin:10px 0;"></div>
+      <p style="font-size:13px;color:#475569;margin-bottom:14px;">Track your order anytime using this Order ID.</p>
+      <a class="btn btn-wa btn-full" id="codWaBtn" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Confirm on WhatsApp</a>
       <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="location.reload()">Back to Shop</button>
     </div>
   </div>
@@ -261,12 +297,12 @@
 <div class="modal-bg" id="trackModal" onclick="if(event.target===this)this.style.display='none'">
   <div class="modal-card">
     <div class="m-hdr">
-      <strong data-i18n="trackBtn">Track Your Order</strong>
-      <button class="close-x" onclick="document.getElementById('trackModal').style.display='none'">&times;</button>
+      <strong><i class="fa-solid fa-location-crosshairs" style="color:#0f766e;margin-right:6px;"></i><span data-i18n="trackBtn">Track Your Order</span></strong>
+      <button class="close-x" onclick="document.getElementById('trackModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div style="display:flex;gap:8px;">
       <input type="text" id="trackInput" placeholder="Enter Order ID (e.g. ORD-...)">
-      <button class="btn btn-primary" type="button" onclick="doTrack()">Check</button>
+      <button class="btn btn-primary" type="button" onclick="doTrack()"><i class="fa-solid fa-magnifying-glass"></i></button>
     </div>
     <div id="trackResult" style="margin-top:14px;"></div>
   </div>
@@ -298,6 +334,11 @@ const I18N = {
   }
 };
 
+const CAT_ICONS = {
+  "All": "fa-border-all", "Medicines": "fa-pills", "Wellness": "fa-heart-pulse",
+  "Baby Care": "fa-baby", "Personal Care": "fa-pump-soap", "Devices": "fa-stethoscope", "Chronic Care": "fa-capsules"
+};
+
 let lang = "hi", info = null, catalog = [], activeCat = "All", cart = {}, payMethod = "upi", rxBlob = null;
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
@@ -319,17 +360,19 @@ function applyLang() {
     if (d[k]) el.textContent = d[k];
   });
   document.getElementById("searchInput").placeholder = d.searchPh;
-  document.getElementById("langBtn").textContent = lang === "hi" ? "English" : "हिंदी";
+  document.querySelector("#langBtn span").textContent = lang === "hi" ? "English" : "हिंदी";
 }
 
 function renderCats() {
   const cats = ["All", ...Array.from(new Set(catalog.map(m => m.category || "Medicines")))];
-  document.getElementById("catBar").innerHTML = cats.map(c =>
-    `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`
-  ).join("");
-  document.getElementById("drawerCats").innerHTML = cats.map(c =>
-    `<button class="d-item ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}');toggleDrawer(false)">&#128138; ${esc(c)}</button>`
-  ).join("");
+  document.getElementById("catBar").innerHTML = cats.map(c => {
+    const ic = CAT_ICONS[c] || "fa-pills";
+    return `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}')"><i class="fa-solid ${ic}"></i> ${esc(c)}</button>`;
+  }).join("");
+  document.getElementById("drawerCats").innerHTML = cats.map(c => {
+    const ic = CAT_ICONS[c] || "fa-pills";
+    return `<button class="d-item ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}');toggleDrawer(false)"><i class="fa-solid ${ic}"></i> ${esc(c)}</button>`;
+  }).join("");
 }
 function setCat(c) { activeCat = c; renderCats(); renderCatalog(); }
 
@@ -342,7 +385,7 @@ function renderCatalog() {
   });
   const grid = document.getElementById("productGrid");
   if (!list.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No products listed yet. Tap <strong>Parchi</strong> below to upload your prescription!</div>`;
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><i class="fa-solid fa-prescription-bottle-medical" style="font-size:32px;color:#0f766e;opacity:.5;margin-bottom:8px;display:block;"></i>No products listed yet. Tap <strong>Parchi</strong> below to upload your prescription!</div>`;
     return;
   }
   grid.innerHTML = list.map(m => {
@@ -350,16 +393,17 @@ function renderCatalog() {
     const sale = Number(m.sale_price || m.mrp || 0);
     const mrp = Number(m.mrp || sale);
     const off = mrp > sale ? Math.round(((mrp - sale) / mrp) * 100) : 0;
+    const ic = CAT_ICONS[m.category] || "fa-pills";
     const imgHtml = m.image_file
       ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" alt="${esc(m.name)}">`
-      : `<div class="p-icon">&#128138;</div>`;
+      : `<i class="fa-solid ${ic} p-icon"></i>`;
     const btnHtml = qty > 0
-      ? `<div class="qty-row"><button onclick="chgQty('${esc(m.id)}',-1)">-</button><span>${qty}</span><button onclick="chgQty('${esc(m.id)}',1)">+</button></div>`
-      : `<button class="btn btn-primary btn-full" onclick="chgQty('${esc(m.id)}',1)">+ Add</button>`;
+      ? `<div class="qty-row"><button onclick="chgQty('${esc(m.id)}',-1)"><i class="fa-solid fa-minus"></i></button><span>${qty}</span><button onclick="chgQty('${esc(m.id)}',1)"><i class="fa-solid fa-plus"></i></button></div>`
+      : `<button class="btn btn-primary btn-full" onclick="chgQty('${esc(m.id)}',1)"><i class="fa-solid fa-cart-plus"></i> Add</button>`;
     return `<div class="pcard">
       <div class="pimg-wrap" onclick="openDetail('${esc(m.id)}')">
         ${imgHtml}
-        <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}">${m.requires_rx ? "Rx" : "OTC"}</span>
+        <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}">${m.requires_rx ? '<i class="fa-solid fa-prescription"></i> Rx' : '<i class="fa-solid fa-check"></i> OTC'}</span>
         ${off > 0 ? `<span class="off-tag">${off}% OFF</span>` : ""}
       </div>
       <div class="pbody">
@@ -418,20 +462,20 @@ function openDetail(id) {
   if (!m) return;
   const sale = Number(m.sale_price || m.mrp || 0);
   const mrp = Number(m.mrp || sale);
-  const imgHtml = m.image_file ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#f8fafc;margin-bottom:12px;">` : "";
+  const imgHtml = m.image_file ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:#f8fafc;margin-bottom:12px;">` : "";
   document.getElementById("dTitle").textContent = m.name;
   document.getElementById("dBody").innerHTML = `
     ${imgHtml}
-    <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}" style="position:static;">${m.requires_rx ? "Prescription (Rx) Required" : "No Prescription Needed (OTC)"}</span>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}" style="position:static;">${m.requires_rx ? '<i class="fa-solid fa-prescription"></i> Prescription Required' : '<i class="fa-solid fa-check-circle"></i> OTC / No Rx Needed'}</span>
       <span class="rx-tag" style="position:static;background:#e2e8f0;color:#334155;">${esc(m.category || "Medicines")}</span>
     </div>
-    <div style="font-size:22px;font-weight:800;margin:6px 0;">₹${sale.toFixed(2)} ${mrp > sale ? `<span class="mrp" style="font-size:14px;">₹${mrp.toFixed(2)}</span>` : ""}</div>
-    ${m.pack_size ? `<div style="font-size:13px;margin:4px 0;"><strong>Pack:</strong> ${esc(m.pack_size)}</div>` : ""}
-    ${m.composition ? `<div style="font-size:13px;margin:4px 0;"><strong>Salt / Composition:</strong> ${esc(m.composition)}</div>` : ""}
-    ${m.manufacturer ? `<div style="font-size:13px;margin:4px 0;"><strong>Manufacturer:</strong> ${esc(m.manufacturer)}</div>` : ""}
-    ${m.description ? `<p style="font-size:13px;color:#475569;margin-top:8px;line-height:1.5;">${esc(m.description)}</p>` : ""}
-    <button class="btn btn-primary btn-full" style="margin-top:16px;padding:12px;" onclick="chgQty('${esc(m.id)}',1);document.getElementById('detailModal').style.display='none';">Add to Cart</button>
+    <div style="font-size:24px;font-weight:800;margin:6px 0;">₹${sale.toFixed(2)} ${mrp > sale ? `<span class="mrp" style="font-size:14px;">₹${mrp.toFixed(2)}</span>` : ""}</div>
+    ${m.pack_size ? `<div style="font-size:13px;margin:5px 0;"><i class="fa-solid fa-box" style="color:#0f766e;width:18px;"></i> <strong>Pack:</strong> ${esc(m.pack_size)}</div>` : ""}
+    ${m.composition ? `<div style="font-size:13px;margin:5px 0;"><i class="fa-solid fa-flask" style="color:#0f766e;width:18px;"></i> <strong>Salt:</strong> ${esc(m.composition)}</div>` : ""}
+    ${m.manufacturer ? `<div style="font-size:13px;margin:5px 0;"><i class="fa-solid fa-industry" style="color:#0f766e;width:18px;"></i> <strong>Mfg:</strong> ${esc(m.manufacturer)}</div>` : ""}
+    ${m.description ? `<p style="font-size:13px;color:#475569;margin-top:10px;line-height:1.55;">${esc(m.description)}</p>` : ""}
+    <button class="btn btn-primary btn-full" style="margin-top:16px;padding:13px;" onclick="chgQty('${esc(m.id)}',1);document.getElementById('detailModal').style.display='none';"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
   `;
   document.getElementById("detailModal").style.display = "flex";
 }
@@ -453,7 +497,7 @@ function openCheckout(focusRx) {
     const m = catalog.find(x => x.id === id);
     if (!m) return "";
     const sale = Number(m.sale_price || m.mrp || 0);
-    return `<div class="sum-row"><span>${esc(m.name)} x${cart[id]}</span><strong>₹${(sale * cart[id]).toFixed(2)}</strong></div>`;
+    return `<div class="sum-row"><span>${esc(m.name)} &times;${cart[id]}</span><strong>₹${(sale * cart[id]).toFixed(2)}</strong></div>`;
   }).join("");
   document.getElementById("chkCartList").innerHTML = itemsHtml ? `<div class="summary-box">${itemsHtml}</div>` : "";
 
@@ -466,7 +510,7 @@ function openCheckout(focusRx) {
     ? `<div class="sum-row"><span>Subtotal</span><span>₹${t.subtotal.toFixed(2)}</span></div>
        <div class="sum-row"><span>Delivery</span><span>${t.delFee > 0 ? "₹" + t.delFee.toFixed(2) : "FREE"}</span></div>
        <div class="sum-row" style="font-weight:800;font-size:15px;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;"><span>Total Payable</span><span>₹${t.total.toFixed(2)}</span></div>`
-    : `<div style="color:#475569;">Prescription order: Pharmacist will check parchi and send exact bill &amp; UPI link on WhatsApp.</div>`;
+    : `<div style="color:#475569;"><i class="fa-solid fa-circle-info" style="color:#0f766e;"></i> Prescription order: Pharmacist will check parchi and send exact bill &amp; UPI link on WhatsApp.</div>`;
 
   document.getElementById("checkoutModal").style.display = "flex";
 }
@@ -501,7 +545,7 @@ document.getElementById("rxFile").addEventListener("change", async e => {
   if (!f) return;
   try {
     rxBlob = await compressImage(f);
-    document.getElementById("rxPreviewInfo").textContent = `Ready (${Math.round(rxBlob.size / 1024)} KB compressed)`;
+    document.getElementById("rxPreviewInfo").innerHTML = `<i class="fa-solid fa-check"></i> Ready (${Math.round(rxBlob.size / 1024)} KB optimized)`;
   } catch (err) { rxBlob = f; }
 });
 
@@ -516,7 +560,7 @@ document.getElementById("checkoutForm").addEventListener("submit", async e => {
     return;
   }
   const btn = document.getElementById("placeOrderBtn");
-  btn.disabled = true; btn.textContent = "Redirecting...";
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
   const items = Object.keys(cart).map(id => ({ med_id: id, qty: cart[id] }));
   const fd = new FormData();
@@ -549,7 +593,7 @@ document.getElementById("checkoutForm").addEventListener("submit", async e => {
   } catch (err) {
     errEl.textContent = err.message;
     errEl.style.display = "block";
-    btn.disabled = false; btn.textContent = I18N[lang].placeBtn;
+    btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${I18N[lang].placeBtn}`;
   }
 });
 
@@ -563,16 +607,16 @@ async function doTrack(prefillId = "") {
   if (prefillId) document.getElementById("trackInput").value = prefillId;
   const box = document.getElementById("trackResult");
   if (!id) return;
-  box.innerHTML = "Checking...";
+  box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking...';
   try {
     const res = await fetch("/api/public/order/track?id=" + encodeURIComponent(id));
     const o = await res.json();
     if (!res.ok) throw new Error(o.error || "Order not found");
     const paidBanner = o.payment_status === "paid"
-      ? `<div style="background:#dcfce7;color:#166534;padding:10px 12px;border-radius:10px;font-weight:700;margin-bottom:10px;text-align:center;">&#9989; Payment Verified &amp; Order Confirmed!</div>`
+      ? `<div style="background:#dcfce7;color:#166534;padding:10px 12px;border-radius:10px;font-weight:700;margin-bottom:10px;text-align:center;"><i class="fa-solid fa-circle-check"></i> Payment Verified &amp; Order Confirmed!</div>`
       : "";
     const payLink = (o.payment_id && (o.payment_status === "unpaid" || o.payment_status === "submitted"))
-      ? `<a class="btn btn-primary btn-full" style="margin-top:10px;" href="/pay/${encodeURIComponent(o.payment_id)}">Complete UPI Payment</a>`
+      ? `<a class="btn btn-primary btn-full" style="margin-top:10px;" href="/pay/${encodeURIComponent(o.payment_id)}"><i class="fa-solid fa-qrcode"></i> Complete UPI Payment</a>`
       : "";
     box.innerHTML = `${paidBanner}<div class="summary-box">
       <div class="sum-row"><span>Order ID</span><strong>${esc(o.id)}</strong></div>
@@ -600,7 +644,7 @@ async function init() {
     document.getElementById("shopTagline").textContent = info.tagline || "";
     if (info.address) document.getElementById("dShopAddr").textContent = info.address;
     const ob = document.getElementById("dOpenBadge");
-    ob.textContent = info.store_open ? "Open Now" : "Closed";
+    ob.innerHTML = info.store_open ? '<i class="fa-solid fa-circle" style="font-size:7px;"></i> Open Now' : '<i class="fa-solid fa-circle" style="font-size:7px;"></i> Closed';
     if (!info.store_open) { ob.style.background = "rgba(220,38,38,0.35)"; ob.style.color = "#fecaca"; }
     if (info.whatsapp_number) {
       const waEl = document.getElementById("dWaHelp");

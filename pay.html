@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Meera Medicose — Instant UPI Checkout</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
   :root {
     --bg: #070d19; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
@@ -110,16 +111,16 @@
         </div>
         <div class="vpa-row">
           <span id="vpaTxt" style="overflow:hidden;text-overflow:ellipsis;">-</span>
-          <button class="copy-btn" type="button" onclick="copyVpa()">Copy UPI</button>
+          <button class="copy-btn" type="button" onclick="copyVpa()"><i class="fa-regular fa-copy"></i> Copy UPI</button>
         </div>
       </div>
 
       <div class="apps-title">Or Tap to Pay Directly in App</div>
       <div class="apps-grid">
-        <a class="app-btn phonepe" id="btnPhonePe">PhonePe</a>
-        <a class="app-btn gpay" id="btnGPay">Google Pay</a>
-        <a class="app-btn paytm" id="btnPaytm">Paytm</a>
-        <a class="app-btn any" id="btnAnyUpi">BHIM / Any UPI</a>
+        <a class="app-btn phonepe" id="btnPhonePe"><i class="fa-solid fa-mobile-screen-button"></i> PhonePe</a>
+        <a class="app-btn gpay" id="btnGPay"><i class="fa-brands fa-google-pay"></i> Google Pay</a>
+        <a class="app-btn paytm" id="btnPaytm"><i class="fa-solid fa-wallet"></i> Paytm</a>
+        <a class="app-btn any" id="btnAnyUpi"><i class="fa-solid fa-building-columns"></i> BHIM / UPI</a>
       </div>
 
       <details class="utr-drawer" id="utrDrawer">
@@ -128,7 +129,7 @@
         <button class="btn btn-primary" id="submitUtrBtn" type="button" onclick="submitUTR()">Verify with UTR</button>
       </details>
 
-      <div class="foot-trust">&#128274; 100% Direct to Meera Medicose Merchant UPI &bull; 0% Fee</div>
+      <div class="foot-trust"><i class="fa-solid fa-shield-halved" style="color:#0f766e;"></i> 100% Direct to Meera Medicose Merchant UPI &bull; 0% Fee</div>
     </div>
 
     <!-- SUBMITTED / VERIFYING VIEW -->
