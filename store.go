@@ -1,0 +1,1288 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+var vaultMagic = []byte("MEDVAULT1")
+
+type ShopSettings struct {
+	ShopName            string  `json:"shop_name"`
+	Tagline             string  `json:"tagline"`
+	WhatsAppNumber      string  `json:"whatsapp_number"`
+	Address             string  `json:"address"`
+	StoreOpen           bool    `json:"store_open"`
+	DeliveryEnabled     bool    `json:"delivery_enabled"`
+	PrescriptionEnabled bool    `json:"prescription_enabled"`
+	EncryptionEnabled   bool    `json:"encryption_enabled"`
+	AutoBackupEnabled   bool    `json:"auto_backup_enabled"`
+	DefaultRefillDays   int     `json:"default_refill_days"`
+	DefaultLang         string  `json:"default_lang"`
+	// Sovereign Self-Hosted MeeraPay UPI Gateway settings
+	UpiEnabled         bool    `json:"upi_enabled"`
+	CodEnabled         bool    `json:"cod_enabled"`
+	UpiVpa             string  `json:"upi_vpa"`
+	UpiMerchantName    string  `json:"upi_merchant_name"`
+	UpiTimerMins       int     `json:"upi_timer_mins"`
+	UpiAutoVerify      bool    `json:"upi_auto_verify"`
+	UpiAutoMatchAmount bool    `json:"upi_auto_match_amount"`
+	UpiWebhookToken    string  `json:"upi_webhook_token"`
+	GatewayApiKey      string  `json:"gateway_api_key"`
+	// Channel 2: Gmail / Bank-Email IMAP Auto-Verifier
+	ImapEnabled        bool    `json:"imap_enabled"`
+	ImapHost           string  `json:"imap_host"`
+	ImapEmail          string  `json:"imap_email"`
+	ImapAppPass        string  `json:"imap_app_pass"`
+	DeliveryFee        float64 `json:"delivery_fee"`
+	FreeDeliveryAbove  float64 `json:"free_delivery_above"`
+	// GitHub Auto-Build & Deploy controls
+	GitAutoDeploy    bool   `json:"git_auto_deploy"`
+	GitRepoDir       string `json:"git_repo_dir"`
+	GitBranch        string `json:"git_branch"`
+	GitBinaryPath    string `json:"git_binary_path"`
+	GitWebhookSecret string `json:"git_webhook_secret"`
+	AdminPinSalt     string `json:"admin_pin_salt"`
+	AdminPinHash     string `json:"admin_pin_hash"`
+	UpdatedAt        string `json:"updated_at"`
+}
+
+type OrderItem struct {
+	MedID      string  `json:"med_id"`
+	Name       string  `json:"name"`
+	PackSize   string  `json:"pack_size,omitempty"`
+	Qty        int     `json:"qty"`
+	MRP        float64 `json:"mrp"`
+	SalePrice  float64 `json:"sale_price"`
+	RequiresRx bool    `json:"requires_rx,omitempty"`
+}
+
+type Order struct {
+	ID              string      `json:"id"`
+	CustomerName    string      `json:"customer_name"`
+	Phone           string      `json:"phone"`
+	Address         string      `json:"address"`
+	Notes           string      `json:"notes"`
+	PrescriptionImg string      `json:"prescription_img"`
+	Items           []OrderItem `json:"items"`
+	Subtotal        float64     `json:"subtotal"`
+	DeliveryFee     float64     `json:"delivery_fee"`
+	BillAmount      float64     `json:"bill_amount"`
+	PaymentMethod   string      `json:"payment_method"`
+	PaymentStatus   string      `json:"payment_status"`
+	PaymentID       string      `json:"payment_id,omitempty"`
+	UTR             string      `json:"utr,omitempty"`
+	Status          string      `json:"status"`
+	CreatedAt       string      `json:"created_at"`
+	UpdatedAt       string      `json:"updated_at"`
+}
+
+type PaymentSession struct {
+	ID           string  `json:"id"`
+	OrderID      string  `json:"order_id"`
+	CustomerName string  `json:"customer_name"`
+	Phone        string  `json:"phone"`
+	Note         string  `json:"note,omitempty"`
+	Amount       float64 `json:"amount"`
+	UpiVpa       string  `json:"upi_vpa"`
+	MerchantName string  `json:"merchant_name"`
+	UTR          string  `json:"utr"`
+	Status       string  `json:"status"` // pending, submitted, verified, rejected, expired
+	VerifiedBy   string  `json:"verified_by,omitempty"`
+	Reconciled   bool    `json:"reconciled"`
+	ExpiresAt    int64   `json:"expires_at"`
+	CreatedAt    string  `json:"created_at"`
+	UpdatedAt    string  `json:"updated_at"`
+}
+
+type UpiCreditLog struct {
+	ID             string  `json:"id"`
+	UTR            string  `json:"utr"`
+	Amount         float64 `json:"amount"`
+	Sender         string  `json:"sender"`
+	Snippet        string  `json:"snippet"`
+	MatchedOrderID string  `json:"matched_order_id,omitempty"`
+	MatchedPayID   string  `json:"matched_pay_id,omitempty"`
+	ReceivedAt     string  `json:"received_at"`
+}
+
+type RefillRecord struct {
+	ID           string `json:"id"`
+	PatientName  string `json:"patient_name"`
+	Phone        string `json:"phone"`
+	Condition    string `json:"condition"`
+	Medicines    string `json:"medicines"`
+	CycleDays    int    `json:"cycle_days"`
+	LastFillDate string `json:"last_fill_date"`
+	NextDueDate  string `json:"next_due_date"`
+	LastReminded string `json:"last_reminded"`
+	Notes        string `json:"notes"`
+	Active       bool   `json:"active"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type Medicine struct {
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Category     string  `json:"category"`
+	Composition  string  `json:"composition"`
+	Manufacturer string  `json:"manufacturer"`
+	PackSize     string  `json:"pack_size"`
+	Description  string  `json:"description"`
+	ImageFile    string  `json:"image_file"`
+	Rack         string  `json:"rack"`
+	Batch        string  `json:"batch"`
+	Qty          int     `json:"qty"`
+	MRP          float64 `json:"mrp"`
+	SalePrice    float64 `json:"sale_price"`
+	ExpiryDate   string  `json:"expiry_date"`
+	RequiresRx   bool    `json:"requires_rx"`
+	ShowInOTC    bool    `json:"show_in_otc"`
+	UpdatedAt    string  `json:"updated_at"`
+}
+
+type VaultStore struct {
+	mu       sync.RWMutex
+	dataDir  string
+	key      [32]byte
+	settings ShopSettings
+	orders   []Order
+	payments []PaymentSession
+	upiInbox []UpiCreditLog
+	refills  []RefillRecord
+	meds     []Medicine
+}
+
+func NewVaultStore(dataDir string, rawKey string) (*VaultStore, error) {
+	for _, sub := range []string{"prescriptions", "products", "backups"} {
+		if err := os.MkdirAll(filepath.Join(dataDir, sub), 0700); err != nil {
+			return nil, err
+		}
+	}
+
+	keyBytes, err := resolveVaultKey(dataDir, rawKey)
+	if err != nil {
+		return nil, err
+	}
+
+	s := &VaultStore{
+		dataDir:  dataDir,
+		key:      keyBytes,
+		orders:   []Order{},
+		payments: []PaymentSession{},
+		upiInbox: []UpiCreditLog{},
+		refills:  []RefillRecord{},
+		meds:     []Medicine{},
+	}
+
+	if err := s.loadAll(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func resolveVaultKey(dataDir, envKey string) ([32]byte, error) {
+	var out [32]byte
+	if strings.TrimSpace(envKey) != "" {
+		out = sha256.Sum256([]byte(envKey))
+		return out, nil
+	}
+	keyPath := filepath.Join(dataDir, ".vault.key")
+	if b, err := os.ReadFile(keyPath); err == nil && len(bytes.TrimSpace(b)) >= 32 {
+		out = sha256.Sum256(bytes.TrimSpace(b))
+		return out, nil
+	}
+	hexKey := randomHex(32)
+	if err := atomicWriteFile(keyPath, []byte(hexKey+"\n"), 0600); err != nil {
+		return out, err
+	}
+	out = sha256.Sum256([]byte(hexKey))
+	return out, nil
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func hashPin(salt, pin string) string {
+	sum := sha256.Sum256([]byte(salt + ":" + pin))
+	return hex.EncodeToString(sum[:])
+}
+
+func randomID(prefix string) string {
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	return fmt.Sprintf("%s-%s-%s", prefix, time.Now().Format("060102"), strings.ToUpper(hex.EncodeToString(b)))
+}
+
+func (s *VaultStore) encrypt(plain []byte) ([]byte, error) {
+	block, err := aes.NewCipher(s.key[:])
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return nil, err
+	}
+	ct := gcm.Seal(nil, nonce, plain, nil)
+	out := make([]byte, 0, len(vaultMagic)+len(nonce)+len(ct))
+	out = append(out, vaultMagic...)
+	out = append(out, nonce...)
+	out = append(out, ct...)
+	return out, nil
+}
+
+func (s *VaultStore) decrypt(raw []byte) ([]byte, error) {
+	if !bytes.HasPrefix(raw, vaultMagic) {
+		return raw, nil
+	}
+	payload := raw[len(vaultMagic):]
+	block, err := aes.NewCipher(s.key[:])
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	if len(payload) < gcm.NonceSize() {
+		return nil, errors.New("corrupted encrypted vault file")
+	}
+	nonce := payload[:gcm.NonceSize()]
+	ct := payload[gcm.NonceSize():]
+	return gcm.Open(nil, nonce, ct, nil)
+}
+
+func atomicWriteFile(path string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(path)
+	tmpFile, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmpFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	if err := tmpFile.Chmod(perm); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if _, err := tmpFile.Write(data); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if err := tmpFile.Sync(); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
+}
+
+func (s *VaultStore) readJSONFile(filename string, dst any) (bool, error) {
+	path := filepath.Join(s.dataDir, filename)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	plain, err := s.decrypt(raw)
+	if err != nil {
+		return false, fmt.Errorf("decrypt %s: %w", filename, err)
+	}
+	if err := json.Unmarshal(plain, dst); err != nil {
+		return false, fmt.Errorf("parse %s: %w", filename, err)
+	}
+	return true, nil
+}
+
+func (s *VaultStore) writeJSONFile(filename string, src any, encrypt bool) error {
+	plain, err := json.MarshalIndent(src, "", "  ")
+	if err != nil {
+		return err
+	}
+	out := plain
+	if encrypt {
+		out, err = s.encrypt(plain)
+		if err != nil {
+			return err
+		}
+	}
+	return atomicWriteFile(filepath.Join(s.dataDir, filename), out, 0600)
+}
+
+func (s *VaultStore) loadAll() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	found, err := s.readJSONFile("settings.json", &s.settings)
+	if err != nil {
+		return err
+	}
+	if !found {
+		salt := randomHex(12)
+		defaultPin := os.Getenv("ADMIN_PIN")
+		if strings.TrimSpace(defaultPin) == "" {
+			defaultPin = "1234"
+		}
+		webhookSecret := os.Getenv("GITHUB_WEBHOOK_SECRET")
+		if strings.TrimSpace(webhookSecret) == "" {
+			webhookSecret = randomHex(16)
+		}
+		upiToken := os.Getenv("UPI_WEBHOOK_TOKEN")
+		if strings.TrimSpace(upiToken) == "" {
+			upiToken = randomHex(16)
+		}
+		gwKey := "mpay_live_" + randomHex(16)
+		repoDir := os.Getenv("GIT_REPO_DIR")
+		if strings.TrimSpace(repoDir) == "" {
+			repoDir = "/opt/medico/src"
+		}
+		binPath := os.Getenv("GIT_BINARY_PATH")
+		if strings.TrimSpace(binPath) == "" {
+			binPath = "/opt/medico/medico"
+		}
+
+		s.settings = ShopSettings{
+			ShopName:            "Meera Medicose",
+			Tagline:             "30-Min Local Delivery & Genuine Medicines",
+			WhatsAppNumber:      "",
+			Address:             "",
+			StoreOpen:           true,
+			DeliveryEnabled:     true,
+			PrescriptionEnabled: true,
+			EncryptionEnabled:   true,
+			AutoBackupEnabled:   true,
+			DefaultRefillDays:   30,
+			DefaultLang:         "hi",
+			UpiEnabled:          true,
+			CodEnabled:          true,
+			UpiVpa:              "",
+			UpiMerchantName:     "Meera Medicose",
+			UpiTimerMins:        10,
+			UpiAutoVerify:       true,
+			UpiAutoMatchAmount:  true,
+			UpiWebhookToken:     upiToken,
+			GatewayApiKey:       gwKey,
+			ImapEnabled:         false,
+			ImapHost:            "imap.gmail.com:993",
+			DeliveryFee:         0,
+			FreeDeliveryAbove:   300,
+			GitAutoDeploy:       true,
+			GitRepoDir:          repoDir,
+			GitBranch:           "main",
+			GitBinaryPath:       binPath,
+			GitWebhookSecret:    webhookSecret,
+			AdminPinSalt:        salt,
+			AdminPinHash:        hashPin(salt, defaultPin),
+			UpdatedAt:           time.Now().Format(time.RFC3339),
+		}
+		if err := s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled); err != nil {
+			return err
+		}
+	} else {
+		changed := false
+		if s.settings.UpiTimerMins <= 0 {
+			s.settings.UpiTimerMins = 10
+			changed = true
+		}
+		if s.settings.UpiMerchantName == "" {
+			s.settings.UpiMerchantName = s.settings.ShopName
+			changed = true
+		}
+		if s.settings.UpiWebhookToken == "" {
+			s.settings.UpiWebhookToken = randomHex(16)
+			s.settings.UpiAutoVerify = true
+			s.settings.UpiAutoMatchAmount = true
+			changed = true
+		}
+		if s.settings.GatewayApiKey == "" {
+			s.settings.GatewayApiKey = "mpay_live_" + randomHex(16)
+			changed = true
+		}
+		if s.settings.ImapHost == "" {
+			s.settings.ImapHost = "imap.gmail.com:993"
+			changed = true
+		}
+		if s.settings.GitBranch == "" {
+			s.settings.GitBranch = "main"
+			changed = true
+		}
+		if s.settings.GitRepoDir == "" {
+			s.settings.GitRepoDir = "/opt/medico/src"
+			changed = true
+		}
+		if s.settings.GitBinaryPath == "" {
+			s.settings.GitBinaryPath = "/opt/medico/medico"
+			changed = true
+		}
+		if s.settings.GitWebhookSecret == "" {
+			s.settings.GitWebhookSecret = randomHex(16)
+			changed = true
+		}
+		if changed {
+			_ = s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled)
+		}
+	}
+
+	if _, err := s.readJSONFile("orders.json", &s.orders); err != nil {
+		return err
+	}
+	if _, err := s.readJSONFile("payments.json", &s.payments); err != nil {
+		return err
+	}
+	if _, err := s.readJSONFile("upi_inbox.json", &s.upiInbox); err != nil {
+		return err
+	}
+	if _, err := s.readJSONFile("refills.json", &s.refills); err != nil {
+		return err
+	}
+	if _, err := s.readJSONFile("medicines.json", &s.meds); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *VaultStore) GetSettings() ShopSettings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.settings
+}
+
+func (s *VaultStore) VerifyAdminPin(pin string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return hashPin(s.settings.AdminPinSalt, pin) == s.settings.AdminPinHash
+}
+
+func (s *VaultStore) UpdateSettings(fn func(*ShopSettings)) (ShopSettings, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	prevEnc := s.settings.EncryptionEnabled
+	fn(&s.settings)
+	if s.settings.DefaultRefillDays <= 0 {
+		s.settings.DefaultRefillDays = 30
+	}
+	if s.settings.UpiTimerMins <= 0 {
+		s.settings.UpiTimerMins = 10
+	}
+	s.settings.UpdatedAt = time.Now().Format(time.RFC3339)
+
+	enc := s.settings.EncryptionEnabled
+	if err := s.writeJSONFile("settings.json", s.settings, enc); err != nil {
+		return s.settings, err
+	}
+	if prevEnc != enc {
+		for _, fnWrite := range []struct {
+			name string
+			data any
+		}{
+			{"orders.json", s.orders},
+			{"payments.json", s.payments},
+			{"upi_inbox.json", s.upiInbox},
+			{"refills.json", s.refills},
+			{"medicines.json", s.meds},
+		} {
+			if err := s.writeJSONFile(fnWrite.name, fnWrite.data, enc); err != nil {
+				return s.settings, err
+			}
+		}
+	}
+	return s.settings, nil
+}
+
+func (s *VaultStore) ListOrders() []Order {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Order, len(s.orders))
+	copy(out, s.orders)
+	return out
+}
+
+func (s *VaultStore) GetOrderByID(id string) (Order, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, o := range s.orders {
+		if strings.EqualFold(o.ID, id) {
+			return o, true
+		}
+	}
+	return Order{}, false
+}
+
+func (s *VaultStore) allocateUniqueAmountLocked(base float64, nowUnix int64) float64 {
+	base = math.Round(base*100) / 100
+	if !s.settings.UpiAutoMatchAmount || base <= 1.0 {
+		return base
+	}
+	inUse := func(v float64) bool {
+		for _, p := range s.payments {
+			if (p.Status == "pending" || p.Status == "submitted") && nowUnix <= p.ExpiresAt && amountsMatch(p.Amount, v) {
+				return true
+			}
+		}
+		return false
+	}
+	if !inUse(base) {
+		return base
+	}
+	for step := 1; step <= 49; step++ {
+		cand := math.Round((base-float64(step)*0.01)*100) / 100
+		if cand > 0 && !inUse(cand) {
+			return cand
+		}
+	}
+	return base
+}
+
+func (s *VaultStore) AddOrderWithPayment(o Order) (Order, *PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now()
+	nowStr := now.Format(time.RFC3339)
+	o.ID = randomID("ORD")
+	if o.Status == "" {
+		o.Status = "pending"
+	}
+	o.CreatedAt = nowStr
+	o.UpdatedAt = nowStr
+
+	var pay *PaymentSession
+	if o.PaymentMethod == "upi" && s.settings.UpiEnabled && strings.TrimSpace(s.settings.UpiVpa) != "" && o.BillAmount > 0 {
+		mins := s.settings.UpiTimerMins
+		if mins <= 0 {
+			mins = 10
+		}
+		merchant := s.settings.UpiMerchantName
+		if merchant == "" {
+			merchant = s.settings.ShopName
+		}
+		payAmt := s.allocateUniqueAmountLocked(o.BillAmount, now.Unix())
+		o.BillAmount = payAmt
+		p := PaymentSession{
+			ID:           randomID("PAY"),
+			OrderID:      o.ID,
+			CustomerName: o.CustomerName,
+			Phone:        o.Phone,
+			Amount:       payAmt,
+			UpiVpa:       strings.TrimSpace(s.settings.UpiVpa),
+			MerchantName: merchant,
+			Status:       "pending",
+			ExpiresAt:    now.Add(time.Duration(mins) * time.Minute).Unix(),
+			CreatedAt:    nowStr,
+			UpdatedAt:    nowStr,
+		}
+		o.PaymentID = p.ID
+		o.PaymentStatus = "unpaid"
+		s.payments = append([]PaymentSession{p}, s.payments...)
+		pay = &p
+		if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+			return o, nil, err
+		}
+	} else {
+		if o.PaymentMethod == "" {
+			o.PaymentMethod = "cod"
+		}
+		if o.PaymentMethod == "cod" {
+			o.PaymentStatus = "cod"
+		} else {
+			o.PaymentStatus = "unpaid"
+		}
+	}
+
+	s.orders = append([]Order{o}, s.orders...)
+	if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+		return o, pay, err
+	}
+	return o, pay, nil
+}
+
+// CreateStandalonePayment creates a direct payment link from /pay-panel or external /api/v1/create-order
+func (s *VaultStore) CreateStandalonePayment(customerName, phone, orderRef, note string, amount float64) (PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if strings.TrimSpace(s.settings.UpiVpa) == "" {
+		return PaymentSession{}, errors.New("Merchant UPI ID (VPA) is not configured yet")
+	}
+	if amount < 1 || amount > 100000 {
+		return PaymentSession{}, errors.New("amount must be between ₹1 and ₹1,00,000")
+	}
+	now := time.Now()
+	nowStr := now.Format(time.RFC3339)
+	mins := s.settings.UpiTimerMins
+	if mins <= 0 {
+		mins = 10
+	}
+	merchant := s.settings.UpiMerchantName
+	if merchant == "" {
+		merchant = s.settings.ShopName
+	}
+	if strings.TrimSpace(orderRef) == "" {
+		orderRef = randomID("LNK")
+	}
+	payAmt := s.allocateUniqueAmountLocked(amount, now.Unix())
+	p := PaymentSession{
+		ID:           randomID("PAY"),
+		OrderID:      orderRef,
+		CustomerName: strings.TrimSpace(customerName),
+		Phone:        strings.TrimSpace(phone),
+		Note:         strings.TrimSpace(note),
+		Amount:       payAmt,
+		UpiVpa:       strings.TrimSpace(s.settings.UpiVpa),
+		MerchantName: merchant,
+		Status:       "pending",
+		ExpiresAt:    now.Add(time.Duration(mins) * time.Minute).Unix(),
+		CreatedAt:    nowStr,
+		UpdatedAt:    nowStr,
+	}
+	s.payments = append([]PaymentSession{p}, s.payments...)
+	if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+		return p, err
+	}
+	return p, nil
+}
+
+func (s *VaultStore) CreatePaymentForOrder(orderID string) (PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if strings.TrimSpace(s.settings.UpiVpa) == "" {
+		return PaymentSession{}, errors.New("UPI VPA is not configured in settings")
+	}
+	for i := range s.orders {
+		if s.orders[i].ID == orderID {
+			if s.orders[i].BillAmount <= 0 {
+				return PaymentSession{}, errors.New("order bill amount must be greater than 0")
+			}
+			now := time.Now()
+			mins := s.settings.UpiTimerMins
+			if mins <= 0 {
+				mins = 10
+			}
+			merchant := s.settings.UpiMerchantName
+			if merchant == "" {
+				merchant = s.settings.ShopName
+			}
+			payAmt := s.allocateUniqueAmountLocked(s.orders[i].BillAmount, now.Unix())
+			p := PaymentSession{
+				ID:           randomID("PAY"),
+				OrderID:      s.orders[i].ID,
+				CustomerName: s.orders[i].CustomerName,
+				Phone:        s.orders[i].Phone,
+				Amount:       payAmt,
+				UpiVpa:       strings.TrimSpace(s.settings.UpiVpa),
+				MerchantName: merchant,
+				Status:       "pending",
+				ExpiresAt:    now.Add(time.Duration(mins) * time.Minute).Unix(),
+				CreatedAt:    now.Format(time.RFC3339),
+				UpdatedAt:    now.Format(time.RFC3339),
+			}
+			s.payments = append([]PaymentSession{p}, s.payments...)
+			s.orders[i].BillAmount = payAmt
+			s.orders[i].PaymentMethod = "upi"
+			s.orders[i].PaymentID = p.ID
+			s.orders[i].PaymentStatus = "unpaid"
+			s.orders[i].UpdatedAt = now.Format(time.RFC3339)
+			if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+				return p, err
+			}
+			if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+				return p, err
+			}
+			return p, nil
+		}
+	}
+	return PaymentSession{}, errors.New("order not found")
+}
+
+func (s *VaultStore) UpdateOrder(id string, status string, billAmount *float64) (Order, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.orders {
+		if s.orders[i].ID == id {
+			if status != "" {
+				s.orders[i].Status = status
+			}
+			if billAmount != nil {
+				s.orders[i].BillAmount = *billAmount
+			}
+			s.orders[i].UpdatedAt = time.Now().Format(time.RFC3339)
+			if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+				return s.orders[i], err
+			}
+			return s.orders[i], nil
+		}
+	}
+	return Order{}, errors.New("order not found")
+}
+
+func (s *VaultStore) DeleteOrder(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.orders {
+		if s.orders[i].ID == id {
+			if s.orders[i].PrescriptionImg != "" {
+				_ = os.Remove(filepath.Join(s.dataDir, "prescriptions", filepath.Base(s.orders[i].PrescriptionImg)))
+			}
+			s.orders = append(s.orders[:i], s.orders[i+1:]...)
+			return s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled)
+		}
+	}
+	return errors.New("order not found")
+}
+
+func (s *VaultStore) ListPayments() []PaymentSession {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]PaymentSession, len(s.payments))
+	copy(out, s.payments)
+	return out
+}
+
+func (s *VaultStore) ListUpiInbox() []UpiCreditLog {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]UpiCreditLog, len(s.upiInbox))
+	copy(out, s.upiInbox)
+	return out
+}
+
+func (s *VaultStore) GetPaymentByID(id string) (PaymentSession, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, p := range s.payments {
+		if p.ID == id {
+			if p.Status == "pending" && time.Now().Unix() > p.ExpiresAt {
+				p.Status = "expired"
+			}
+			return p, true
+		}
+	}
+	return PaymentSession{}, false
+}
+
+func amountsMatch(a, b float64) bool {
+	return math.Abs(a-b) < 0.005
+}
+
+func (s *VaultStore) markOrderPaidLocked(orderID, utr, nowStr string) {
+	for j := range s.orders {
+		if s.orders[j].ID == orderID {
+			if utr != "" {
+				s.orders[j].UTR = utr
+			}
+			s.orders[j].PaymentStatus = "paid"
+			if s.orders[j].Status == "pending" {
+				s.orders[j].Status = "billed"
+			}
+			s.orders[j].UpdatedAt = nowStr
+			break
+		}
+	}
+}
+
+func (s *VaultStore) ProcessIncomingUpiCredit(utr string, amount float64, sender, rawText string) (UpiCreditLog, *PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := time.Now()
+	nowStr := now.Format(time.RFC3339)
+
+	if utr != "" {
+		for _, ex := range s.upiInbox {
+			if ex.UTR == utr {
+				return ex, nil, nil
+			}
+		}
+	}
+
+	snip := strings.TrimSpace(rawText)
+	if len(snip) > 160 {
+		snip = snip[:160] + "..."
+	}
+	entry := UpiCreditLog{
+		ID:         randomID("SMS"),
+		UTR:        utr,
+		Amount:     amount,
+		Sender:     sender,
+		Snippet:    snip,
+		ReceivedAt: nowStr,
+	}
+
+	matchedIdx := -1
+	if utr != "" {
+		for i := range s.payments {
+			p := s.payments[i]
+			if p.Status == "submitted" && p.UTR == utr {
+				if amount <= 0 || amountsMatch(p.Amount, amount) {
+					matchedIdx = i
+					break
+				}
+			}
+		}
+	}
+
+	if matchedIdx == -1 && s.settings.UpiAutoMatchAmount && amount > 0 {
+		candidate := -1
+		matches := 0
+		for i := range s.payments {
+			p := s.payments[i]
+			if (p.Status == "pending" || p.Status == "submitted") && now.Unix() <= p.ExpiresAt && amountsMatch(p.Amount, amount) {
+				candidate = i
+				matches++
+			}
+		}
+		if matches == 1 {
+			matchedIdx = candidate
+		}
+	}
+
+	var matchedPay *PaymentSession
+	if matchedIdx != -1 {
+		if utr != "" {
+			s.payments[matchedIdx].UTR = utr
+		}
+		s.payments[matchedIdx].Status = "verified"
+		if sender == "Gmail-IMAP" {
+			s.payments[matchedIdx].VerifiedBy = "auto-gmail-imap"
+		} else {
+			s.payments[matchedIdx].VerifiedBy = "auto-sms-webhook"
+		}
+		s.payments[matchedIdx].UpdatedAt = nowStr
+		entry.MatchedOrderID = s.payments[matchedIdx].OrderID
+		entry.MatchedPayID = s.payments[matchedIdx].ID
+		s.markOrderPaidLocked(s.payments[matchedIdx].OrderID, s.payments[matchedIdx].UTR, nowStr)
+		cp := s.payments[matchedIdx]
+		matchedPay = &cp
+	}
+
+	s.upiInbox = append([]UpiCreditLog{entry}, s.upiInbox...)
+	if len(s.upiInbox) > 200 {
+		s.upiInbox = s.upiInbox[:200]
+	}
+
+	if err := s.writeJSONFile("upi_inbox.json", s.upiInbox, s.settings.EncryptionEnabled); err != nil {
+		return entry, matchedPay, err
+	}
+	if matchedIdx != -1 {
+		if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+			return entry, matchedPay, err
+		}
+		if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+			return entry, matchedPay, err
+		}
+	}
+	return entry, matchedPay, nil
+}
+
+type ReconcileRow struct {
+	UTR    string  `json:"utr"`
+	Amount float64 `json:"amount"`
+}
+
+func (s *VaultStore) ReconcilePayments(rows []ReconcileRow) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	nowStr := time.Now().Format(time.RFC3339)
+	matched := 0
+	for _, row := range rows {
+		utr := strings.TrimSpace(row.UTR)
+		if len(utr) != 12 {
+			continue
+		}
+		for i := range s.payments {
+			if s.payments[i].UTR == utr && !s.payments[i].Reconciled {
+				if row.Amount <= 0 || amountsMatch(s.payments[i].Amount, row.Amount) {
+					s.payments[i].Reconciled = true
+					if s.payments[i].Status != "verified" {
+						s.payments[i].Status = "verified"
+						s.payments[i].VerifiedBy = "bank-csv"
+						s.markOrderPaidLocked(s.payments[i].OrderID, utr, nowStr)
+					}
+					s.payments[i].UpdatedAt = nowStr
+					matched++
+					break
+				}
+			}
+		}
+	}
+	if matched > 0 {
+		if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+			return matched, err
+		}
+		if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+			return matched, err
+		}
+	}
+	return matched, nil
+}
+
+func (s *VaultStore) SubmitUTR(payID, utr string) (PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	utr = strings.TrimSpace(utr)
+	if len(utr) != 12 {
+		return PaymentSession{}, errors.New("UTR must be exactly 12 digits")
+	}
+	for _, r := range utr {
+		if r < '0' || r > '9' {
+			return PaymentSession{}, errors.New("UTR must contain only digits")
+		}
+	}
+	for _, existing := range s.payments {
+		if existing.ID != payID && existing.UTR == utr && (existing.Status == "submitted" || existing.Status == "verified") {
+			return PaymentSession{}, errors.New("this UTR number has already been used")
+		}
+	}
+
+	nowStr := time.Now().Format(time.RFC3339)
+	for i := range s.payments {
+		if s.payments[i].ID == payID {
+			if s.payments[i].Status == "verified" {
+				return s.payments[i], nil
+			}
+			if s.payments[i].Status == "pending" && time.Now().Unix() > s.payments[i].ExpiresAt {
+				s.payments[i].Status = "expired"
+				_ = s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled)
+				return s.payments[i], errors.New("payment session expired, please create a fresh payment")
+			}
+
+			s.payments[i].UTR = utr
+			s.payments[i].UpdatedAt = nowStr
+
+			autoVerified := false
+			if s.settings.UpiAutoVerify {
+				for k := range s.upiInbox {
+					if s.upiInbox[k].UTR == utr && s.upiInbox[k].MatchedPayID == "" {
+						if s.upiInbox[k].Amount <= 0 || amountsMatch(s.upiInbox[k].Amount, s.payments[i].Amount) {
+							s.payments[i].Status = "verified"
+							s.payments[i].VerifiedBy = "auto-inbox-match"
+							s.upiInbox[k].MatchedOrderID = s.payments[i].OrderID
+							s.upiInbox[k].MatchedPayID = s.payments[i].ID
+							s.markOrderPaidLocked(s.payments[i].OrderID, utr, nowStr)
+							autoVerified = true
+							break
+						}
+					}
+				}
+			}
+
+			if !autoVerified {
+				s.payments[i].Status = "submitted"
+				for j := range s.orders {
+					if s.orders[j].ID == s.payments[i].OrderID {
+						s.orders[j].UTR = utr
+						s.orders[j].PaymentStatus = "submitted"
+						s.orders[j].UpdatedAt = nowStr
+						break
+					}
+				}
+			} else {
+				if err := s.writeJSONFile("upi_inbox.json", s.upiInbox, s.settings.EncryptionEnabled); err != nil {
+					return s.payments[i], err
+				}
+			}
+
+			if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+				return s.payments[i], err
+			}
+			if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+				return s.payments[i], err
+			}
+			return s.payments[i], nil
+		}
+	}
+	return PaymentSession{}, errors.New("payment session not found")
+}
+
+func (s *VaultStore) VerifyPayment(payID, action string) (PaymentSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	nowStr := time.Now().Format(time.RFC3339)
+	for i := range s.payments {
+		if s.payments[i].ID == payID {
+			if action == "approve" {
+				s.payments[i].Status = "verified"
+				s.payments[i].VerifiedBy = "manual-panel"
+				s.markOrderPaidLocked(s.payments[i].OrderID, s.payments[i].UTR, nowStr)
+			} else if action == "reject" {
+				s.payments[i].Status = "rejected"
+				for j := range s.orders {
+					if s.orders[j].ID == s.payments[i].OrderID {
+						s.orders[j].PaymentStatus = "rejected"
+						s.orders[j].UpdatedAt = nowStr
+						break
+					}
+				}
+			} else {
+				return s.payments[i], errors.New("invalid action")
+			}
+			s.payments[i].UpdatedAt = nowStr
+			if err := s.writeJSONFile("payments.json", s.payments, s.settings.EncryptionEnabled); err != nil {
+				return s.payments[i], err
+			}
+			if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
+				return s.payments[i], err
+			}
+			return s.payments[i], nil
+		}
+	}
+	return PaymentSession{}, errors.New("payment session not found")
+}
+
+func (s *VaultStore) ListRefills() []RefillRecord {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]RefillRecord, len(s.refills))
+	copy(out, s.refills)
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].NextDueDate < out[j].NextDueDate
+	})
+	return out
+}
+
+func (s *VaultStore) SaveRefill(r RefillRecord) (RefillRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r.CycleDays <= 0 {
+		r.CycleDays = s.settings.DefaultRefillDays
+		if r.CycleDays <= 0 {
+			r.CycleDays = 30
+		}
+	}
+	if r.LastFillDate == "" {
+		r.LastFillDate = time.Now().Format("2006-01-02")
+	}
+	if t, err := time.Parse("2006-01-02", r.LastFillDate); err == nil {
+		r.NextDueDate = t.AddDate(0, 0, r.CycleDays).Format("2006-01-02")
+	}
+	if r.ID == "" {
+		r.ID = randomID("RFL")
+		r.Active = true
+		r.CreatedAt = time.Now().Format(time.RFC3339)
+		s.refills = append([]RefillRecord{r}, s.refills...)
+	} else {
+		updated := false
+		for i := range s.refills {
+			if s.refills[i].ID == r.ID {
+				r.CreatedAt = s.refills[i].CreatedAt
+				s.refills[i] = r
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			return r, errors.New("refill record not found")
+		}
+	}
+	if err := s.writeJSONFile("refills.json", s.refills, s.settings.EncryptionEnabled); err != nil {
+		return r, err
+	}
+	return r, nil
+}
+
+func (s *VaultStore) MarkRefillAction(id, action string) (RefillRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	today := time.Now().Format("2006-01-02")
+	for i := range s.refills {
+		if s.refills[i].ID == id {
+			switch action {
+			case "reminded":
+				s.refills[i].LastReminded = today
+			case "refilled":
+				s.refills[i].LastFillDate = today
+				days := s.refills[i].CycleDays
+				if days <= 0 {
+					days = 30
+				}
+				s.refills[i].NextDueDate = time.Now().AddDate(0, 0, days).Format("2006-01-02")
+			case "toggle":
+				s.refills[i].Active = !s.refills[i].Active
+			}
+			if err := s.writeJSONFile("refills.json", s.refills, s.settings.EncryptionEnabled); err != nil {
+				return s.refills[i], err
+			}
+			return s.refills[i], nil
+		}
+	}
+	return RefillRecord{}, errors.New("refill record not found")
+}
+
+func (s *VaultStore) DeleteRefill(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.refills {
+		if s.refills[i].ID == id {
+			s.refills = append(s.refills[:i], s.refills[i+1:]...)
+			return s.writeJSONFile("refills.json", s.refills, s.settings.EncryptionEnabled)
+		}
+	}
+	return errors.New("refill record not found")
+}
+
+func (s *VaultStore) ListMedicines(onlyStorefront bool) []Medicine {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Medicine, 0, len(s.meds))
+	for _, m := range s.meds {
+		if onlyStorefront && !m.ShowInOTC {
+			continue
+		}
+		if m.SalePrice <= 0 {
+			m.SalePrice = m.MRP
+		}
+		if m.Category == "" {
+			m.Category = "Medicines"
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+func (s *VaultStore) SaveMedicine(m Medicine) (Medicine, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if m.Category == "" {
+		m.Category = "Medicines"
+	}
+	if m.SalePrice <= 0 {
+		m.SalePrice = m.MRP
+	}
+	m.UpdatedAt = time.Now().Format(time.RFC3339)
+	if m.ID == "" {
+		m.ID = randomID("MED")
+		s.meds = append([]Medicine{m}, s.meds...)
+	} else {
+		updated := false
+		for i := range s.meds {
+			if s.meds[i].ID == m.ID {
+				if m.ImageFile == "" {
+					m.ImageFile = s.meds[i].ImageFile
+				}
+				s.meds[i] = m
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			return m, errors.New("medicine not found")
+		}
+	}
+	if err := s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled); err != nil {
+		return m, err
+	}
+	return m, nil
+}
+
+func (s *VaultStore) DeleteMedicine(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.meds {
+		if s.meds[i].ID == id {
+			if s.meds[i].ImageFile != "" {
+				_ = os.Remove(filepath.Join(s.dataDir, "products", filepath.Base(s.meds[i].ImageFile)))
+			}
+			s.meds = append(s.meds[:i], s.meds[i+1:]...)
+			return s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled)
+		}
+	}
+	return errors.New("medicine not found")
+}
+
+func (s *VaultStore) CreateBackupZip() ([]byte, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	files := []string{"settings.json", "orders.json", "payments.json", "upi_inbox.json", "refills.json", "medicines.json"}
+	for _, name := range files {
+		p := filepath.Join(s.dataDir, name)
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		w, err := zw.Create(name)
+		if err != nil {
+			_ = zw.Close()
+			return nil, err
+		}
+		if _, err := w.Write(b); err != nil {
+			_ = zw.Close()
+			return nil, err
+		}
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func (s *VaultStore) SaveDailyBackup() error {
+	if !s.GetSettings().AutoBackupEnabled {
+		return nil
+	}
+	zipBytes, err := s.CreateBackupZip()
+	if err != nil {
+		return err
+	}
+	name := fmt.Sprintf("vault-backup-%s.zip", time.Now().Format("2006-01-02"))
+	backupDir := filepath.Join(s.dataDir, "backups")
+	if err := atomicWriteFile(filepath.Join(backupDir, name), zipBytes, 0600); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(backupDir)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".zip") {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	if len(names) > 7 {
+		for _, old := range names[:len(names)-7] {
+			_ = os.Remove(filepath.Join(backupDir, old))
+		}
+	}
+	return nil
+}

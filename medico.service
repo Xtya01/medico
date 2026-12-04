@@ -1,0 +1,21 @@
+[Unit]
+Description=Medico Pharmacy & MeeraPay Single-Binary App
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/medico
+ExecStart=/opt/medico/medico
+Restart=always
+RestartSec=2
+# 512M cap gives Go room to self-compile on GitHub push without OOM on 1 GB Oracle Micro VPS
+MemoryMax=512M
+Environment=PORT=8080
+Environment=DATA_DIR=/opt/medico/data
+Environment=GIT_REPO_DIR=/opt/medico/src
+Environment=GIT_BINARY_PATH=/opt/medico/medico
+# Optional: set a custom vault passphrase (otherwise auto-generated in data/.vault.key)
+# Environment=VAULT_KEY=replace-with-strong-passphrase
+
+[Install]
+WantedBy=multi-user.target
