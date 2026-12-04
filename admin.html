@@ -445,56 +445,136 @@
           </div>
         </div>
 
-        <!-- PRODUCTS & STOCK -->
+        <!-- PRODUCTS, BULK IMPORT & CATEGORY MANAGER -->
         <div id="tab-meds" class="panel">
-          <div class="card">
-            <div class="card-hdr">
-              <strong id="medFormTitle"><i class="fa-solid fa-pills" style="color:#0f766e;"></i> Add / Edit Pharmacy Product</strong>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-ghost btn-sm" type="button" onclick="seedStarter()"><i class="fa-solid fa-wand-magic-sparkles"></i> + Load 10 Starter OTC</button>
-                <button class="btn btn-danger btn-sm" type="button" id="cancelEditBtn" style="display:none;" onclick="resetMedForm()">Cancel Edit</button>
-              </div>
-            </div>
-            <form id="medForm" class="grid-form">
-              <input type="hidden" id="mId">
-              <div><label>Product / Medicine Name *</label><input id="mName" required></div>
-              <div><label>Category</label>
-                <select id="mCat"><option>Medicines</option><option>Wellness</option><option>Baby Care</option><option>Personal Care</option><option>Devices</option><option>Chronic Care</option></select>
-              </div>
-              <div><label>Salt / Composition</label><input id="mComp" placeholder="Paracetamol 650mg"></div>
-              <div><label>Manufacturer</label><input id="mMfg" placeholder="Cipla / Sun Pharma"></div>
-              <div><label>Pack Size</label><input id="mPack" placeholder="Strip of 15 / 200ml"></div>
-              <div><label>MRP (₹) *</label><input id="mMRP" type="number" step="0.01" value="0" required></div>
-              <div><label>Sale Price (₹)</label><input id="mSale" type="number" step="0.01" value="0"></div>
-              <div><label>Stock Qty</label><input id="mQty" type="number" value="10"></div>
-              <div><label>Rack #</label><input id="mRack" placeholder="A-12"></div>
-              <div><label>Batch</label><input id="mBatch"></div>
-              <div><label>Expiry Date</label><input id="mExp" type="date"></div>
-              <div><label>Product Photo</label><input id="mPhoto" type="file" accept="image/*"></div>
-              <div style="grid-column:1/-1;"><label>Uses / Description</label><input id="mDesc"></div>
-              <div style="display:flex;align-items:center;gap:8px;"><input id="mRx" type="checkbox" style="width:auto;"><label for="mRx" style="margin:0;">Rx Prescription Required</label></div>
-              <div style="display:flex;align-items:center;gap:8px;"><input id="mOTC" type="checkbox" checked style="width:auto;"><label for="mOTC" style="margin:0;">Show on Storefront</label></div>
-              <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-floppy-disk"></i> Save Product</button></div>
-            </form>
+          <div class="seg-bar">
+            <button class="seg-btn active" data-msub="single" onclick="switchMedSub('single')"><i class="fa-solid fa-pills"></i> Single Product &amp; Catalog</button>
+            <button class="seg-btn" data-msub="bulk" onclick="switchMedSub('bulk')"><i class="fa-solid fa-file-import"></i> Bulk Products Entry</button>
+            <button class="seg-btn" data-msub="cats" onclick="switchMedSub('cats')"><i class="fa-solid fa-tags"></i> Category Manager</button>
           </div>
-          <div class="card">
-            <div class="card-hdr">
-              <strong><i class="fa-solid fa-boxes-stacked" style="color:#0f766e;"></i> Catalog &amp; 60-Day Expiry Radar</strong>
+
+          <!-- Sub 1: Single Product & Catalog -->
+          <div id="med-sub-single" class="sub-panel active">
+            <div class="card" style="background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 100%);border-color:#99f6e4;">
+              <div class="card-hdr" style="margin-bottom:10px;">
+                <strong><i class="fa-solid fa-wand-magic-sparkles" style="color:#0f766e;"></i> Smart Auto-Fill (Camera AI + Free Auto-Image Fetch)</strong>
+                <label class="btn btn-primary btn-sm" style="margin:0;cursor:pointer;">
+                  <i class="fa-solid fa-camera"></i> <span id="aiScanBtnTxt">AI Photo Scan (Auto-Fill)</span>
+                  <input type="file" id="aiScanInput" accept="image/*" capture="environment" style="display:none;" onchange="runAiPhotoScan(this)">
+                </label>
+              </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <input id="medSearch" placeholder="Search name/rack..." style="width:180px;" oninput="renderMeds()">
-                <select id="medFilter" onchange="renderMeds()" style="width:auto;">
-                  <option value="all">All Stock</option>
-                  <option value="expiring">Expiring &le;60d</option>
-                  <option value="otc">Storefront Live</option>
-                </select>
-                <button class="btn btn-ghost btn-sm" onclick="exportCSV('meds')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                <input id="lookupQuery" placeholder="Barcode (8901...) ya Product Name (e.g. Parachute Oil, Zandu Balm, Dove Shampoo)" style="flex:1;min-width:210px;">
+                <button class="btn btn-ghost btn-sm" type="button" onclick="runProductLookup()"><i class="fa-solid fa-magnifying-glass"></i> Auto-Find Photo</button>
+              </div>
+              <div id="lookupResults" style="display:none;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:12px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-hdr">
+                <strong id="medFormTitle"><i class="fa-solid fa-pills" style="color:#0f766e;"></i> Add / Edit Single Product</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <span id="mImgBadge" style="display:none;font-size:11px;font-weight:700;color:#059669;"><i class="fa-solid fa-image"></i> Photo Attached</span>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="seedStarter()"><i class="fa-solid fa-wand-magic-sparkles"></i> + Load 10 Starter OTC</button>
+                  <button class="btn btn-danger btn-sm" type="button" id="cancelEditBtn" style="display:none;" onclick="resetMedForm()">Cancel Edit</button>
+                </div>
+              </div>
+              <form id="medForm" class="grid-form">
+                <input type="hidden" id="mId">
+                <input type="hidden" id="mImgFile">
+                <div><label>Product / Medicine Name *</label><input id="mName" required></div>
+                <div><label>Category</label><select id="mCat"></select></div>
+                <div><label>Salt / Composition</label><input id="mComp" placeholder="Paracetamol 650mg"></div>
+                <div><label>Manufacturer</label><input id="mMfg" placeholder="Cipla / Sun Pharma"></div>
+                <div><label>Pack Size</label><input id="mPack" placeholder="Strip of 15 / 200ml"></div>
+                <div><label>MRP (₹) *</label><input id="mMRP" type="number" step="0.01" value="0" required></div>
+                <div><label>Sale Price (₹)</label><input id="mSale" type="number" step="0.01" value="0"></div>
+                <div><label>Stock Qty</label><input id="mQty" type="number" value="10"></div>
+                <div><label>Rack #</label><input id="mRack" placeholder="A-12"></div>
+                <div><label>Batch</label><input id="mBatch"></div>
+                <div><label>Expiry Date</label><input id="mExp" type="date"></div>
+                <div><label>Product Photo</label><input id="mPhoto" type="file" accept="image/*"></div>
+                <div style="grid-column:1/-1;"><label>Uses / Description</label><input id="mDesc"></div>
+                <div style="display:flex;align-items:center;gap:8px;"><input id="mRx" type="checkbox" style="width:auto;"><label for="mRx" style="margin:0;">Rx Prescription Required</label></div>
+                <div style="display:flex;align-items:center;gap:8px;"><input id="mOTC" type="checkbox" checked style="width:auto;"><label for="mOTC" style="margin:0;">Show on Storefront</label></div>
+                <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-floppy-disk"></i> Save Product</button></div>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-boxes-stacked" style="color:#0f766e;"></i> Catalog &amp; 60-Day Expiry Radar</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input id="medSearch" placeholder="Search name/rack..." style="width:165px;" oninput="renderMeds()">
+                  <select id="medCatFilter" onchange="renderMeds()" style="width:auto;"><option value="all">All Categories</option></select>
+                  <select id="medFilter" onchange="renderMeds()" style="width:auto;">
+                    <option value="all">All Stock</option>
+                    <option value="expiring">Expiring &le;60d</option>
+                    <option value="otc">Storefront Live</option>
+                  </select>
+                  <button class="btn btn-ghost btn-sm" onclick="exportCSV('meds')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Product</th><th>Rack / Batch</th><th>MRP / Sale / Qty</th><th>Expiry</th><th>Actions</th></tr></thead>
+                  <tbody id="medsBody"></tbody>
+                </table>
               </div>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Product</th><th>Rack / Batch</th><th>MRP / Sale / Qty</th><th>Expiry</th><th>Actions</th></tr></thead>
-                <tbody id="medsBody"></tbody>
-              </table>
+          </div>
+
+          <!-- Sub 2: Bulk Products Import -->
+          <div id="med-sub-bulk" class="sub-panel">
+            <div class="split-2">
+              <div class="card">
+                <div class="card-hdr">
+                  <strong><i class="fa-solid fa-file-csv" style="color:#059669;"></i> Upload CSV File</strong>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="downloadSampleMedCSV()"><i class="fa-solid fa-download"></i> Sample CSV</button>
+                </div>
+                <p style="font-size:13px;color:#475569;margin-bottom:12px;">Excel/Sheets se CSV export karke upload karein. Same Name + Pack wale products update ho jayenge aur nayi categories automatically add ho jayengi.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input type="file" id="bulkCsvFile" accept=".csv,.txt" style="flex:1;" onchange="loadBulkCsvFile(this)">
+                </div>
+                <div style="font-size:11px;color:#64748b;margin-top:10px;line-height:1.5;">
+                  <strong>Columns:</strong> <code>Name, Category, Composition, Manufacturer, PackSize, MRP, SalePrice, Qty, Rack, Batch, ExpiryDate (YYYY-MM-DD), Rx (yes/no), ShowOnStore (yes/no), ImageURL (optional https://...)</code>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-hdr">
+                  <strong><i class="fa-solid fa-table-list" style="color:#0f766e;"></i> Quick Multi-Row Paste / Preview</strong>
+                  <span class="tag tag-billed" id="bulkPreviewCnt">0 rows ready</span>
+                </div>
+                <textarea id="bulkPaste" rows="7" placeholder="Dolo 650, Medicines, Paracetamol 650mg, Micro Labs, Strip of 15, 34, 30, 50, A-1, B102, 2027-08-30, no, yes" oninput="updateBulkPreview()"></textarea>
+                <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" type="button" onclick="runBulkImport()"><i class="fa-solid fa-cloud-arrow-up"></i> Import All Products</button>
+                  <button class="btn btn-ghost" type="button" onclick="document.getElementById('bulkPaste').value='';updateBulkPreview()">Clear</button>
+                </div>
+                <div id="bulkResultMsg" style="font-size:13px;color:#059669;font-weight:700;margin-top:10px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub 3: Category Manager -->
+          <div id="med-sub-cats" class="sub-panel">
+            <div class="split-2">
+              <div class="card">
+                <div class="card-hdr"><strong><i class="fa-solid fa-folder-plus" style="color:#059669;"></i> Add New Category</strong></div>
+                <form id="catAddForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input id="newCatName" required placeholder="e.g. Ayurveda, Surgical, Skin Care" style="flex:1;min-width:180px;">
+                  <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Add Category</button>
+                </form>
+                <p style="font-size:12px;color:#64748b;margin-top:10px;">Yahan jo categories aap banayenge, woh automatically Product Form aur Customer Storefront dono mein sync ho jayengi.</p>
+              </div>
+              <div class="card">
+                <div class="card-hdr"><strong><i class="fa-solid fa-tags" style="color:#0f766e;"></i> Active Categories</strong></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Category Name</th><th>Products</th><th>Actions</th></tr></thead>
+                    <tbody id="catsBody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -619,6 +699,7 @@
                 <div><label>Free Delivery Above (₹)</label><input id="setFreeAbove" type="number" step="0.01" min="0"></div>
                 <div><label>Default Refill Days</label><input id="setRefillDays" type="number" min="1"></div>
                 <div><label>Default Language</label><select id="setLang"><option value="hi">Hindi (हिंदी)</option><option value="en">English</option></select></div>
+                <div><label>Gemini API Key (AI Photo Scan — <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#0f766e;">Get Free Key</a>)</label><input id="setGeminiKey" type="password" placeholder="AIza... (leave blank to keep)"></div>
                 <div><label>New Admin PIN</label><input id="setNewPin" type="password" placeholder="4+ digits"></div>
                 <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
                   <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
@@ -694,7 +775,11 @@ function switchTab(name, title) {
 
 function switchPaySub(sub) {
   document.querySelectorAll(".seg-btn[data-sub]").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
-  document.querySelectorAll(".sub-panel").forEach(p => p.classList.toggle("active", p.id === "pay-sub-" + sub));
+  document.querySelectorAll("#tab-payments .sub-panel").forEach(p => p.classList.toggle("active", p.id === "pay-sub-" + sub));
+}
+function switchMedSub(sub) {
+  document.querySelectorAll(".seg-btn[data-msub]").forEach(b => b.classList.toggle("active", b.dataset.msub === sub));
+  document.querySelectorAll("#tab-meds .sub-panel").forEach(p => p.classList.toggle("active", p.id === "med-sub-" + sub));
 }
 
 async function quickToggleStore() {
@@ -787,7 +872,7 @@ async function loadDashboard() {
     document.getElementById("setGitSecret").value = s.git_webhook_secret || "";
     if (data.deploy) renderDeployStatus(data.deploy);
 
-    renderOverviewFeeds(); renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderMeds();
+    renderOverviewFeeds(); renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderCategoryControls(); renderMeds();
   } catch (e) {}
 }
 
@@ -1021,12 +1106,121 @@ document.getElementById("refillForm").addEventListener("submit", async e => {
 async function refillAction(id, action) { await api("/api/admin/refills/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }); loadDashboard(); }
 async function deleteRefill(id) { if (!confirm("Delete refill?")) return; await api("/api/admin/refills/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); loadDashboard(); }
 
+function renderCategoryControls() {
+  const cats = (state.settings && state.settings.categories && state.settings.categories.length)
+    ? state.settings.categories : ["Medicines","Wellness","Baby Care","Personal Care","Devices","Chronic Care"];
+  const mCat = document.getElementById("mCat");
+  const prevCat = mCat.value;
+  mCat.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (prevCat && cats.includes(prevCat)) mCat.value = prevCat;
+
+  const fCat = document.getElementById("medCatFilter");
+  const prevF = fCat.value || "all";
+  fCat.innerHTML = '<option value="all">All Categories</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (prevF === "all" || cats.includes(prevF)) fCat.value = prevF;
+
+  const tb = document.getElementById("catsBody");
+  tb.innerHTML = cats.map(c => {
+    const cnt = (state.medicines || []).filter(m => (m.category || "Medicines").toLowerCase() === c.toLowerCase()).length;
+    return `<tr>
+      <td><strong>${esc(c)}</strong></td>
+      <td><span class="tag tag-billed">${cnt} items</span></td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="renameCategory('${esc(c)}')"><i class="fa-solid fa-pen"></i> Rename</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCategory('${esc(c)}')"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+document.getElementById("catAddForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = document.getElementById("newCatName").value.trim();
+  if (!name) return;
+  try {
+    await api("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", name }) });
+    document.getElementById("newCatName").value = "";
+    toast("Category added!"); loadDashboard();
+  } catch (err) { toast(err.message); }
+});
+async function renameCategory(oldName) {
+  const newName = prompt("Rename category '" + oldName + "' to:", oldName);
+  if (!newName || newName.trim() === oldName) return;
+  try {
+    await api("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "rename", name: oldName, new_name: newName.trim() }) });
+    toast("Category renamed!"); loadDashboard();
+  } catch (err) { toast(err.message); }
+}
+async function deleteCategory(name) {
+  if (!confirm("Delete category '" + name + "'? Products inside will move to the first remaining category.")) return;
+  try {
+    await api("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", name }) });
+    toast("Category deleted"); loadDashboard();
+  } catch (err) { toast(err.message); }
+}
+
+function parseBulkLines(raw) {
+  const lines = String(raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const sep = lines[i].includes("\t") ? "\t" : ",";
+    const cols = lines[i].split(sep).map(s => s.trim().replace(/^"|"$/g, ""));
+    if (i === 0 && cols[0] && cols[0].toLowerCase().includes("name") && (cols[1] || "").toLowerCase().includes("cat")) continue;
+    if (!cols[0]) continue;
+    const mrp = parseFloat(cols[5] || "0") || 0;
+    const sale = parseFloat(cols[6] || "0") || mrp;
+    out.push({
+      name: cols[0],
+      category: cols[1] || "Medicines",
+      composition: cols[2] || "",
+      manufacturer: cols[3] || "",
+      pack_size: cols[4] || "",
+      mrp: mrp,
+      sale_price: sale,
+      qty: parseInt(cols[7] || "10", 10) || 0,
+      rack: cols[8] || "",
+      batch: cols[9] || "",
+      expiry_date: cols[10] || "",
+      requires_rx: /^(yes|true|1|rx)$/i.test(cols[11] || ""),
+      show_in_otc: cols[12] === undefined || cols[12] === "" ? true : !/^(no|false|0)$/i.test(cols[12]),
+      image_url: cols[13] || ""
+    });
+  }
+  return out;
+}
+function updateBulkPreview() {
+  const rows = parseBulkLines(document.getElementById("bulkPaste").value);
+  document.getElementById("bulkPreviewCnt").textContent = rows.length + " rows ready";
+}
+async function loadBulkCsvFile(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  document.getElementById("bulkPaste").value = await f.text();
+  updateBulkPreview();
+  toast("CSV loaded — tap Import All Products");
+}
+function downloadSampleMedCSV() {
+  const csv = "Name,Category,Composition,Manufacturer,PackSize,MRP,SalePrice,Qty,Rack,Batch,ExpiryDate,RequiresRx,ShowOnStore,ImageURL\nDolo 650,Medicines,Paracetamol 650mg,Micro Labs,Strip of 15,34,30,50,A-1,B102,2027-08-30,no,yes,\nORS Electral Powder,Wellness,Oral Rehydration Salts,FDC,21.8g Sachet,22,20,40,B-3,E209,2027-05-15,no,yes,\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = "medico-bulk-template.csv"; a.click();
+}
+async function runBulkImport() {
+  const items = parseBulkLines(document.getElementById("bulkPaste").value);
+  if (!items.length) { toast("Paste rows or upload CSV first"); return; }
+  try {
+    const res = await api("/api/admin/medicines/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+    document.getElementById("bulkResultMsg").textContent = `Imported ${res.imported} product(s) successfully! (${res.skipped} skipped)`;
+    document.getElementById("bulkPaste").value = "";
+    updateBulkPreview(); toast(`Imported ${res.imported} products!`); loadDashboard();
+  } catch (err) { toast(err.message); }
+}
+
 function renderMeds() {
   const q = (document.getElementById("medSearch").value || "").trim().toLowerCase();
   const f = document.getElementById("medFilter").value;
+  const cf = document.getElementById("medCatFilter").value;
   const rows = (state.medicines || []).filter(m => {
     const matchQ = !q || m.name.toLowerCase().includes(q) || (m.rack || "").toLowerCase().includes(q) || (m.composition || "").toLowerCase().includes(q);
     if (!matchQ) return false;
+    if (cf !== "all" && (m.category || "Medicines").toLowerCase() !== cf.toLowerCase()) return false;
     if (f === "otc") return !!m.show_in_otc;
     if (f === "expiring") return m.expiry_date && daysUntil(m.expiry_date) <= 60;
     return true;
@@ -1053,6 +1247,8 @@ function editMed(id) {
   const m = (state.medicines || []).find(x => x.id === id);
   if (!m) return;
   document.getElementById("mId").value = m.id;
+  document.getElementById("mImgFile").value = m.image_file || "";
+  document.getElementById("mImgBadge").style.display = m.image_file ? "inline-flex" : "none";
   document.getElementById("mName").value = m.name || "";
   document.getElementById("mCat").value = m.category || "Medicines";
   document.getElementById("mComp").value = m.composition || "";
@@ -1074,10 +1270,89 @@ function editMed(id) {
 function resetMedForm() {
   document.getElementById("medForm").reset();
   document.getElementById("mId").value = "";
+  document.getElementById("mImgFile").value = "";
+  document.getElementById("mImgBadge").style.display = "none";
   document.getElementById("mOTC").checked = true;
   document.getElementById("medFormTitle").innerHTML = '<i class="fa-solid fa-pills" style="color:#0f766e;"></i> Add / Edit Pharmacy Product';
   document.getElementById("cancelEditBtn").style.display = "none";
 }
+
+async function runAiPhotoScan(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const lbl = document.getElementById("aiScanBtnTxt");
+  lbl.textContent = "Scanning with AI...";
+  try {
+    const blob = await compressProductPhoto(f);
+    const fd = new FormData(); fd.append("image", blob, "scan.jpg");
+    const res = await api("/api/admin/ai/scan-product", { method: "POST", body: fd });
+    if (res.image_file) {
+      document.getElementById("mImgFile").value = res.image_file;
+      document.getElementById("mImgBadge").style.display = "inline-flex";
+    }
+    if (res.ai_used && res.product) {
+      const p = res.product;
+      if (p.name) document.getElementById("mName").value = p.name;
+      if (p.category) {
+        const sel = document.getElementById("mCat");
+        for (const opt of sel.options) { if (opt.value.toLowerCase() === p.category.toLowerCase()) { sel.value = opt.value; break; } }
+      }
+      if (p.composition) document.getElementById("mComp").value = p.composition;
+      if (p.manufacturer) document.getElementById("mMfg").value = p.manufacturer;
+      if (p.pack_size) document.getElementById("mPack").value = p.pack_size;
+      if (p.mrp > 0) { document.getElementById("mMRP").value = p.mrp; document.getElementById("mSale").value = p.mrp; }
+      if (p.batch) document.getElementById("mBatch").value = p.batch;
+      if (p.expiry_date) document.getElementById("mExp").value = p.expiry_date;
+      if (p.description) document.getElementById("mDesc").value = p.description;
+      document.getElementById("mRx").checked = !!p.requires_rx;
+      toast("AI ne photo padh kar details fill kar di! Verify & Save karein.");
+    } else {
+      toast(res.message || "Photo attached!");
+    }
+  } catch (e) { toast("Scan failed: " + e.message); }
+  lbl.textContent = "AI Photo Scan (Auto-Fill)";
+  input.value = "";
+}
+
+let lastLookupResults = [];
+async function runProductLookup() {
+  const q = document.getElementById("lookupQuery").value.trim();
+  if (!q) { toast("Enter barcode ya product name"); return; }
+  const box = document.getElementById("lookupResults");
+  box.style.display = "grid";
+  box.innerHTML = '<div style="grid-column:1/-1;color:#64748b;font-size:12px;"><i class="fa-solid fa-spinner fa-spin"></i> Searching real product photos...</div>';
+  try {
+    const res = await api("/api/admin/products/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) });
+    lastLookupResults = res.results || [];
+    if (!lastLookupResults.length) {
+      box.innerHTML = '<div style="grid-column:1/-1;color:#64748b;font-size:12px;">No online match found. Use <strong>AI Photo Scan</strong> button above to snap directly from camera!</div>';
+      return;
+    }
+    box.innerHTML = lastLookupResults.map((it, idx) => `
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:8px;cursor:pointer;text-align:center;" onclick="pickLookupProduct(${idx})">
+        <img src="${esc(it.image_url)}" style="width:100%;height:78px;object-fit:contain;border-radius:8px;background:#f8fafc;">
+        <div style="font-size:11px;font-weight:700;margin-top:6px;line-height:1.25;">${esc(it.name)}</div>
+        <div style="font-size:10px;color:#64748b;">${esc(it.manufacturer || it.pack_size || it.source)}</div>
+      </div>`).join("");
+  } catch (e) { box.innerHTML = `<div style="grid-column:1/-1;color:#dc2626;font-size:12px;">${esc(e.message)}</div>`; }
+}
+
+async function pickLookupProduct(idx) {
+  const it = lastLookupResults[idx]; if (!it) return;
+  toast("Downloading & caching real photo...");
+  try {
+    const res = await api("/api/admin/products/fetch-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image_url: it.image_url }) });
+    if (res.image_file) {
+      document.getElementById("mImgFile").value = res.image_file;
+      document.getElementById("mImgBadge").style.display = "inline-flex";
+    }
+    if (it.name) document.getElementById("mName").value = it.name;
+    if (it.manufacturer) document.getElementById("mMfg").value = it.manufacturer;
+    if (it.pack_size) document.getElementById("mPack").value = it.pack_size;
+    document.getElementById("lookupResults").style.display = "none";
+    toast("Real photo locally save ho gayi! MRP daal kar Save karein.");
+  } catch (e) { toast("Image download failed: " + e.message); }
+}
+
 async function seedStarter() { const res = await api("/api/admin/medicines/seed", { method: "POST" }); toast(res.added > 0 ? `Added ${res.added} starter products!` : "Already loaded"); loadDashboard(); }
 async function restoreVault(input) {
   const f = input.files && input.files[0]; if (!f) return;
@@ -1105,7 +1380,7 @@ function compressProductPhoto(file) {
 
 document.getElementById("medForm").addEventListener("submit", async e => {
   e.preventDefault();
-  let imageFile = "";
+  let imageFile = document.getElementById("mImgFile").value.trim();
   const fileEl = document.getElementById("mPhoto");
   if (fileEl.files && fileEl.files[0]) {
     try {
@@ -1208,10 +1483,11 @@ document.getElementById("settingsForm").addEventListener("submit", async e => {
       free_delivery_above: parseFloat(document.getElementById("setFreeAbove").value || "0"),
       default_refill_days: parseInt(document.getElementById("setRefillDays").value || "30", 10),
       default_lang: document.getElementById("setLang").value,
+      gemini_api_key: document.getElementById("setGeminiKey").value.trim(),
       new_pin: document.getElementById("setNewPin").value.trim()
     })
   });
-  document.getElementById("setNewPin").value = ""; toast("Profile saved"); loadDashboard();
+  document.getElementById("setGeminiKey").value = ""; document.getElementById("setNewPin").value = ""; toast("Profile saved"); loadDashboard();
 });
 
 function exportCSV(kind) {

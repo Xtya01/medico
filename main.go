@@ -132,7 +132,12 @@ func main() {
 
 	mux.HandleFunc("/api/admin/medicines", srv.requireAuth(srv.handleMedicines))
 	mux.HandleFunc("/api/admin/medicines/upload", srv.requireAuth(srv.handleProductUpload))
+	mux.HandleFunc("/api/admin/medicines/bulk", srv.requireAuth(srv.handleMedicinesBulk))
 	mux.HandleFunc("/api/admin/medicines/delete", srv.requireAuth(srv.handleMedicineDelete))
+	mux.HandleFunc("/api/admin/categories", srv.requireAuth(srv.handleCategories))
+	mux.HandleFunc("/api/admin/ai/scan-product", srv.requireAuth(srv.handleAIScanProduct))
+	mux.HandleFunc("/api/admin/products/lookup", srv.requireAuth(srv.handleProductLookup))
+	mux.HandleFunc("/api/admin/products/fetch-image", srv.requireAuth(srv.handleProductFetchImage))
 
 	mux.HandleFunc("/api/admin/settings", srv.requireAuth(srv.handleSettings))
 	mux.HandleFunc("/api/admin/invoice", srv.requireAuth(srv.handleAdminInvoice))
@@ -405,6 +410,7 @@ func (s *Server) handlePublicInfo(w http.ResponseWriter, r *http.Request) {
 		"cod_enabled":          cfg.CodEnabled,
 		"delivery_fee":         cfg.DeliveryFee,
 		"free_delivery_above":  cfg.FreeDeliveryAbove,
+		"categories":           cfg.Categories,
 		"catalog":              catalog,
 	})
 }
@@ -1085,6 +1091,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		GitBranch           *string  `json:"git_branch"`
 		GitBinaryPath       *string  `json:"git_binary_path"`
 		GitWebhookSecret    *string  `json:"git_webhook_secret"`
+		GeminiApiKey        *string  `json:"gemini_api_key"`
 		NewPin              string   `json:"new_pin"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -1187,6 +1194,9 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.GitWebhookSecret != nil && strings.TrimSpace(*body.GitWebhookSecret) != "" {
 			c.GitWebhookSecret = strings.TrimSpace(*body.GitWebhookSecret)
+		}
+		if body.GeminiApiKey != nil && strings.TrimSpace(*body.GeminiApiKey) != "" {
+			c.GeminiApiKey = strings.TrimSpace(*body.GeminiApiKey)
 		}
 		if len(strings.TrimSpace(body.NewPin)) >= 4 {
 			c.AdminPinHash = hashPin(c.AdminPinSalt, strings.TrimSpace(body.NewPin))
@@ -1331,4 +1341,65 @@ func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0f766e"/><path d="M54 28h20v26h26v20H74v26H54V74H28V54h26z" fill="#ffffff"/></svg>`))
+}
+
+func (s *Server) handleMedicinesBulk(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Items []struct {
+			Medicine
+			ImageURL string `json:"image_url"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		return
+	}
+	if len(body.Items) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "no products provided"})
+		return
+	}
+	meds := make([]Medicine, 0, len(body.Items))
+	downloaded := 0
+	for _, row := range body.Items {
+		m := row.Medicine
+		if m.ImageFile == "" && strings.TrimSpace(row.ImageURL) != "" {
+			if fname, err := downloadAndCacheProductImage(s.store.dataDir, row.ImageURL); err == nil {
+				m.ImageFile = fname
+				downloaded++
+			}
+		}
+		meds = append(meds, m)
+	}
+	imp, skip, err := s.store.BulkSaveMedicines(meds)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "imported": imp, "skipped": skip, "images_cached": downloaded})
+}
+
+func (s *Server) handleCategories(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Action  string `json:"action"`
+		Name    string `json:"name"`
+		NewName string `json:"new_name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		return
+	}
+	cats, err := s.store.ManageCategory(body.Action, body.Name, body.NewName)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "categories": cats})
 }

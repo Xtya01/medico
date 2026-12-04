@@ -372,7 +372,8 @@ function applyLang() {
 }
 
 function renderCats() {
-  const cats = ["All", ...Array.from(new Set(catalog.map(m => m.category || "Medicines")))];
+  const managed = (info && Array.isArray(info.categories)) ? info.categories : [];
+  const cats = ["All", ...Array.from(new Set([...managed, ...catalog.map(m => m.category || "Medicines")]))];
   document.getElementById("catBar").innerHTML = cats.map(c => {
     const ic = CAT_ICONS[c] || "fa-pills";
     return `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}')"><i class="fa-solid ${ic}"></i> ${esc(c)}</button>`;

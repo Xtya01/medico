@@ -61,8 +61,10 @@ type ShopSettings struct {
 	GitBinaryPath    string `json:"git_binary_path"`
 	GitWebhookSecret string `json:"git_webhook_secret"`
 	AdminPinSalt     string `json:"admin_pin_salt"`
-	AdminPinHash     string `json:"admin_pin_hash"`
-	UpdatedAt        string `json:"updated_at"`
+	Categories       []string `json:"categories"`
+	GeminiApiKey     string   `json:"gemini_api_key"`
+	AdminPinHash     string   `json:"admin_pin_hash"`
+	UpdatedAt        string   `json:"updated_at"`
 }
 
 type OrderItem struct {
@@ -479,10 +481,22 @@ func (s *VaultStore) loadAll() error {
 	return nil
 }
 
+func defaultCategories() []string {
+	return []string{"Medicines", "Wellness", "Baby Care", "Personal Care", "Devices", "Chronic Care"}
+}
+
 func (s *VaultStore) GetSettings() ShopSettings {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.settings
+	out := s.settings
+	if len(out.Categories) == 0 {
+		out.Categories = defaultCategories()
+	} else {
+		cp := make([]string, len(out.Categories))
+		copy(cp, out.Categories)
+		out.Categories = cp
+	}
+	return out
 }
 
 func (s *VaultStore) VerifyAdminPin(pin string) bool {
@@ -1396,4 +1410,159 @@ func (s *VaultStore) RestoreBackupZip(zipData []byte) (int, error) {
 		return restored, err
 	}
 	return restored, nil
+}
+
+func (s *VaultStore) ensureCategoriesLocked() {
+	if len(s.settings.Categories) == 0 {
+		s.settings.Categories = defaultCategories()
+	}
+}
+
+func (s *VaultStore) addCategoryIfMissingLocked(cat string) bool {
+	cat = strings.TrimSpace(cat)
+	if cat == "" {
+		return false
+	}
+	s.ensureCategoriesLocked()
+	for _, c := range s.settings.Categories {
+		if strings.EqualFold(c, cat) {
+			return false
+		}
+	}
+	s.settings.Categories = append(s.settings.Categories, cat)
+	return true
+}
+
+func (s *VaultStore) BulkSaveMedicines(items []Medicine) (int, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCategoriesLocked()
+	now := time.Now().Format(time.RFC3339)
+	imported, skipped := 0, 0
+	catsChanged := false
+
+	for _, m := range items {
+		m.Name = strings.TrimSpace(m.Name)
+		if m.Name == "" {
+			skipped++
+			continue
+		}
+		m.Category = strings.TrimSpace(m.Category)
+		if m.Category == "" {
+			m.Category = "Medicines"
+		}
+		if s.addCategoryIfMissingLocked(m.Category) {
+			catsChanged = true
+		}
+		if m.SalePrice <= 0 {
+			m.SalePrice = m.MRP
+		}
+		m.UpdatedAt = now
+
+		updated := false
+		for i := range s.meds {
+			if strings.EqualFold(s.meds[i].Name, m.Name) && strings.EqualFold(strings.TrimSpace(s.meds[i].PackSize), strings.TrimSpace(m.PackSize)) {
+				m.ID = s.meds[i].ID
+				if m.ImageFile == "" {
+					m.ImageFile = s.meds[i].ImageFile
+				}
+				s.meds[i] = m
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			m.ID = randomID("MED")
+			s.meds = append([]Medicine{m}, s.meds...)
+		}
+		imported++
+	}
+	if imported > 0 {
+		if err := s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled); err != nil {
+			return 0, skipped, err
+		}
+	}
+	if catsChanged {
+		_ = s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled)
+	}
+	return imported, skipped, nil
+}
+
+func (s *VaultStore) ManageCategory(action, name, newName string) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCategoriesLocked()
+	name = strings.TrimSpace(name)
+	newName = strings.TrimSpace(newName)
+	medsChanged := false
+
+	switch action {
+	case "add":
+		if name == "" {
+			return s.settings.Categories, errors.New("category name required")
+		}
+		for _, c := range s.settings.Categories {
+			if strings.EqualFold(c, name) {
+				return s.settings.Categories, errors.New("category already exists")
+			}
+		}
+		s.settings.Categories = append(s.settings.Categories, name)
+	case "rename":
+		if name == "" || newName == "" {
+			return s.settings.Categories, errors.New("old and new category names required")
+		}
+		found := false
+		for i, c := range s.settings.Categories {
+			if strings.EqualFold(c, name) {
+				s.settings.Categories[i] = newName
+				found = true
+				break
+			}
+		}
+		if !found {
+			return s.settings.Categories, errors.New("category not found")
+		}
+		for i := range s.meds {
+			if strings.EqualFold(s.meds[i].Category, name) {
+				s.meds[i].Category = newName
+				medsChanged = true
+			}
+		}
+	case "delete":
+		if len(s.settings.Categories) <= 1 {
+			return s.settings.Categories, errors.New("cannot delete the last category")
+		}
+		idx := -1
+		for i, c := range s.settings.Categories {
+			if strings.EqualFold(c, name) {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return s.settings.Categories, errors.New("category not found")
+		}
+		s.settings.Categories = append(s.settings.Categories[:idx], s.settings.Categories[idx+1:]...)
+		fallback := s.settings.Categories[0]
+		for i := range s.meds {
+			if strings.EqualFold(s.meds[i].Category, name) {
+				s.meds[i].Category = fallback
+				medsChanged = true
+			}
+		}
+	default:
+		return s.settings.Categories, errors.New("invalid action")
+	}
+
+	if err := s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled); err != nil {
+		return s.settings.Categories, err
+	}
+	if medsChanged {
+		if err := s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled); err != nil {
+			return s.settings.Categories, err
+		}
+	}
+	cp := make([]string, len(s.settings.Categories))
+	copy(cp, s.settings.Categories)
+	return cp, nil
 }
