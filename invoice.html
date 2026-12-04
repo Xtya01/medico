@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meera Medicose — Tax Invoice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #e2e8f0; color: #0f172a; padding: 16px; }
+  .toolbar { max-width: 720px; margin: 0 auto 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn { border: none; border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: #0f766e; color: #fff; }
+  .btn-dark { background: #0f172a; color: #fff; }
+  .btn-ghost { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+  .sheet { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+  .sheet.thermal { max-width: 310px; padding: 14px; font-size: 12px; border-radius: 6px; }
+  .hdr { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 12px; }
+  .hdr h1 { font-size: 22px; font-weight: 800; color: #0f766e; }
+  .sheet.thermal .hdr h1 { font-size: 17px; color: #000; }
+  .hdr p { font-size: 12px; color: #475569; margin-top: 2px; }
+  .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+  .sheet.thermal table { font-size: 11px; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: #475569; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .totals { margin-top: 10px; border-top: 2px dashed #cbd5e1; padding-top: 10px; font-size: 13px; }
+  .t-row { display: flex; justify-content: space-between; margin: 4px 0; }
+  .t-row.grand { font-size: 17px; font-weight: 800; border-top: 1px solid #0f172a; padding-top: 6px; margin-top: 6px; }
+  .sheet.thermal .t-row.grand { font-size: 14px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .paid { background: #dcfce7; color: #166534; }
+  .unpaid { background: #fef3c7; color: #92400e; }
+  .foot { text-align: center; font-size: 11px; color: #64748b; margin-top: 16px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar { display: none !important; }
+    .sheet { box-shadow: none; border-radius: 0; max-width: 100%; }
+    .sheet.thermal { width: 80mm; margin: 0; padding: 4mm; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn btn-ghost" onclick="setMode('a4')">A4 Bill</button>
+  <button class="btn btn-dark" onclick="setMode('thermal')">80mm Thermal</button>
+  <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+  <a class="btn btn-ghost" href="/cp">Back to CP</a>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="hdr">
+    <h1 id="shopName">Meera Medicose</h1>
+    <p id="shopAddr"></p>
+    <p id="shopLic"></p>
+    <p id="shopPhone"></p>
+  </div>
+
+  <div class="meta">
+    <div>
+      <div><strong>Bill To:</strong> <span id="custName">-</span></div>
+      <div><strong>Phone:</strong> <span id="custPhone">-</span></div>
+      <div id="custAddr"></div>
+    </div>
+    <div style="text-align:right;">
+      <div><strong>Invoice #:</strong> <span id="invId">-</span></div>
+      <div><strong>Date:</strong> <span id="invDate">-</span></div>
+      <div style="margin-top:4px;"><span id="payBadge" class="badge unpaid">-</span></div>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Item / Medicine</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amt</th></tr></thead>
+    <tbody id="itemsBody"></tbody>
+  </table>
+
+  <div class="totals" id="totalsBox"></div>
+
+  <div class="foot">
+    <div>All medicines are genuine &amp; verified by registered pharmacist.</div>
+    <div style="margin-top:3px;">Get Well Soon! &mdash; Powered by Medico</div>
+  </div>
+</div>
+
+<script>
+const ordId = window.location.pathname.split("/").filter(Boolean).pop();
+function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function setMode(m) { document.getElementById("sheet").classList.toggle("thermal", m === "thermal"); }
+
+async function loadInvoice() {
+  const res = await fetch("/api/admin/invoice?id=" + encodeURIComponent(ordId));
+  if (!res.ok) {
+    document.getElementById("sheet").innerHTML = "<p style='text-align:center;padding:24px;color:#dc2626;'>Invoice not found or Admin login required (/cp).</p>";
+    return;
+  }
+  const d = await res.json();
+  const o = d.order, s = d.shop;
+  document.title = `Invoice ${o.id} — ${s.shop_name}`;
+  document.getElementById("shopName").textContent = s.shop_name || "Meera Medicose";
+  document.getElementById("shopAddr").textContent = s.address || "";
+  const licParts = [];
+  if (s.dl_number) licParts.push("DL No: " + s.dl_number);
+  if (s.gstin) licParts.push("GSTIN: " + s.gstin);
+  document.getElementById("shopLic").textContent = licParts.join(" | ");
+  document.getElementById("shopPhone").textContent = s.whatsapp_number ? ("Helpline / WhatsApp: +" + s.whatsapp_number) : "";
+
+  document.getElementById("custName").textContent = o.customer_name;
+  document.getElementById("custPhone").textContent = o.phone;
+  document.getElementById("custAddr").textContent = o.address || "";
+  document.getElementById("invId").textContent = o.id;
+  document.getElementById("invDate").textContent = (o.created_at || "").slice(0, 16).replace("T", " ");
+
+  const pb = document.getElementById("payBadge");
+  if (o.payment_status === "paid") {
+    pb.textContent = "PAID VIA UPI" + (o.utr ? " • UTR " + o.utr : "");
+    pb.className = "badge paid";
+  } else {
+    pb.textContent = (o.payment_method || "COD").toUpperCase() + " (" + (o.payment_status || "unpaid").toUpperCase() + ")";
+    pb.className = "badge unpaid";
+  }
+
+  const items = o.items || [];
+  const tb = document.getElementById("itemsBody");
+  if (items.length) {
+    tb.innerHTML = items.map(it => {
+      const rate = Number(it.sale_price || it.mrp || 0);
+      return `<tr>
+        <td><strong>${esc(it.name)}</strong>${it.pack_size ? `<div style="font-size:11px;color:#64748b;">${esc(it.pack_size)}</div>` : ""}</td>
+        <td class="num">${it.qty}</td>
+        <td class="num">₹${rate.toFixed(2)}</td>
+        <td class="num">₹${(rate * it.qty).toFixed(2)}</td>
+      </tr>`;
+    }).join("");
+  } else {
+    tb.innerHTML = `<tr><td>Prescription Medicines (${esc(o.notes || "As per doctor's parchi")})</td><td class="num">1</td><td class="num">₹${Number(o.bill_amount || 0).toFixed(2)}</td><td class="num">₹${Number(o.bill_amount || 0).toFixed(2)}</td></tr>`;
+  }
+
+  const grand = Number(o.bill_amount || 0);
+  const delFee = Number(o.delivery_fee || 0);
+  const sub = Number(o.subtotal || (grand - delFee));
+  // Standard inclusive 12% GST breakdown (6% CGST + 6% SGST) when GSTIN is set
+  const taxable = grand / 1.12;
+  const gstHalf = (grand - taxable) / 2;
+  document.getElementById("totalsBox").innerHTML = `
+    <div class="t-row"><span>Subtotal</span><span>₹${sub.toFixed(2)}</span></div>
+    ${delFee > 0 ? `<div class="t-row"><span>Delivery Charges</span><span>₹${delFee.toFixed(2)}</span></div>` : ""}
+    ${s.gstin ? `<div class="t-row" style="font-size:11px;color:#64748b;"><span>Incl. CGST (6%) + SGST (6%)</span><span>₹${gstHalf.toFixed(2)} + ₹${gstHalf.toFixed(2)}</span></div>` : ""}
+    <div class="t-row grand"><span>Grand Total</span><span>₹${grand.toFixed(2)}</span></div>
+  `;
+}
+loadInvoice();
+</script>
+</body>
+</html>

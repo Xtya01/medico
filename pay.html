@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meera Medicose — Instant UPI Checkout</title>
+<style>
+  :root {
+    --bg: #070d19; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --primary: #0f766e; --primary-d: #115e59; --emerald: #10b981;
+    --border: #e2e8f0; --warn: #d97706; --err: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at top, #13253f 0%, var(--bg) 62%);
+    color: var(--ink); min-height: 100vh; padding: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shell { width: 100%; max-width: 440px; background: var(--card); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+  .hero { background: linear-gradient(135deg, #0b1f3a 0%, #0f766e 100%); color: #fff; padding: 20px 22px 18px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .merchant { display: flex; align-items: center; gap: 9px; }
+  .m-avatar { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+  .m-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .verified-dot { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; background: #10b981; color: #fff; font-size: 10px; align-items: center; justify-content: center; }
+  .m-sub { font-size: 11px; opacity: 0.82; }
+  .ord-pill { font-size: 11px; font-family: ui-monospace, monospace; background: rgba(255,255,255,0.16); padding: 5px 10px; border-radius: 999px; }
+  .amt-row { margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .amt { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.6px; }
+  .timer-pill { text-align: right; }
+  .timer-val { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 700; background: rgba(0,0,0,0.28); padding: 4px 10px; border-radius: 8px; display: inline-block; }
+  .timer-lbl { font-size: 10px; opacity: 0.8; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .progress-bg { height: 4px; background: rgba(255,255,255,0.18); }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #fde047); width: 100%; transition: width 1s linear; }
+  .body { padding: 18px 20px 22px; }
+  .live-bar { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 600; color: #0f766e; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 7px 12px; border-radius: 999px; margin-bottom: 14px; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulseAnim 1.4s infinite; }
+  @keyframes pulseAnim { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); } 70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+  .qr-stage { border: 1px solid var(--border); border-radius: 18px; padding: 16px; text-align: center; background: #f8fafc; position: relative; }
+  .qr-frame { position: relative; display: inline-block; padding: 10px; background: #fff; border-radius: 14px; border: 1px solid var(--border); overflow: hidden; }
+  .qr-frame img { width: 204px; height: 204px; display: block; }
+  .scan-line { position: absolute; left: 10px; right: 10px; height: 2px; background: linear-gradient(90deg, transparent, #10b981, transparent); box-shadow: 0 0 8px #10b981; animation: scanAnim 2.4s ease-in-out infinite; }
+  @keyframes scanAnim { 0%, 100% { top: 14px; opacity: 0.4; } 50% { top: 206px; opacity: 1; } }
+  .vpa-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .copy-btn { border: none; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+  .apps-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 14px 0 8px; text-align: center; }
+  .apps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .app-btn { text-decoration: none; text-align: center; padding: 11px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--border); transition: transform .12s, box-shadow .15s; }
+  .app-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
+  .app-btn.phonepe { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+  .app-btn.gpay { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  .app-btn.paytm { background: #ecfeff; border-color: #67e8f9; color: #0e7490; }
+  .app-btn.any { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  details.utr-drawer { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
+  details.utr-drawer summary { font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; list-style: none; text-align: center; }
+  .utr-input { width: 100%; padding: 11px; font-size: 16px; font-family: ui-monospace, monospace; letter-spacing: 2px; text-align: center; border: 1.5px solid #cbd5e1; border-radius: 10px; margin: 10px 0 8px; background: #fff; }
+  .btn { width: 100%; border: none; border-radius: 11px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: block; text-align: center; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-wa { background: #16a34a; color: #fff; margin-top: 8px; }
+  .btn-ghost { background: #e2e8f0; color: var(--ink); margin-top: 8px; }
+  .status-view { display: none; text-align: center; padding: 18px 6px; }
+  .check-circle { width: 68px; height: 68px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 34px; animation: popIn .35s ease; }
+  @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .receipt { text-align: left; background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin: 14px 0; }
+  .rec-row { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .rec-row:last-child { border-bottom: none; }
+  .redir-pill { font-size: 12px; font-weight: 600; color: #0f766e; background: #ecfdf5; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px; }
+  .err-msg { display: none; background: #fef2f2; color: var(--err); border: 1px solid #fecaca; padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px; }
+  .foot-trust { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="hero">
+    <div class="hero-top">
+      <div class="merchant">
+        <div class="m-avatar">M</div>
+        <div>
+          <div class="m-name"><span id="merchantName">Meera Medicose</span> <span class="verified-dot">&#10003;</span></div>
+          <div class="m-sub">Direct Instant UPI Checkout</div>
+        </div>
+      </div>
+      <div class="ord-pill" id="orderIdPill">ORD-...</div>
+    </div>
+    <div class="amt-row">
+      <div>
+        <div style="font-size:11px;opacity:.8;">Exact Payable Amount</div>
+        <div class="amt" id="amountTxt">₹0.00</div>
+      </div>
+      <div class="timer-pill">
+        <div class="timer-val" id="timerTxt">10:00</div>
+        <div class="timer-lbl">Expires In</div>
+      </div>
+    </div>
+  </div>
+  <div class="progress-bg"><div class="progress-fill" id="timerBar"></div></div>
+
+  <div class="body">
+    <div id="errBox" class="err-msg"></div>
+
+    <!-- ACTIVE CHECKOUT VIEW -->
+    <div id="payActiveView">
+      <div class="live-bar"><span class="pulse"></span><span id="liveModeTxt">Live Auto-Verify Active &mdash; Pay &amp; Redirect Instantly</span></div>
+
+      <div class="qr-stage">
+        <div class="qr-frame">
+          <div class="scan-line"></div>
+          <img id="qrImg" alt="UPI QR Code">
+        </div>
+        <div class="vpa-row">
+          <span id="vpaTxt" style="overflow:hidden;text-overflow:ellipsis;">-</span>
+          <button class="copy-btn" type="button" onclick="copyVpa()">Copy UPI</button>
+        </div>
+      </div>
+
+      <div class="apps-title">Or Tap to Pay Directly in App</div>
+      <div class="apps-grid">
+        <a class="app-btn phonepe" id="btnPhonePe">PhonePe</a>
+        <a class="app-btn gpay" id="btnGPay">Google Pay</a>
+        <a class="app-btn paytm" id="btnPaytm">Paytm</a>
+        <a class="app-btn any" id="btnAnyUpi">BHIM / Any UPI</a>
+      </div>
+
+      <details class="utr-drawer" id="utrDrawer">
+        <summary>Already paid &amp; waiting? Tap here to enter 12-digit UTR</summary>
+        <input id="utrInput" class="utr-input" type="text" inputmode="numeric" maxlength="12" placeholder="12-digit UTR / Ref No.">
+        <button class="btn btn-primary" id="submitUtrBtn" type="button" onclick="submitUTR()">Verify with UTR</button>
+      </details>
+
+      <div class="foot-trust">&#128274; 100% Direct to Meera Medicose Merchant UPI &bull; 0% Fee</div>
+    </div>
+
+    <!-- SUBMITTED / VERIFYING VIEW -->
+    <div id="paySubmittedView" class="status-view">
+      <div class="check-circle" style="background:#fef3c7;color:#d97706;">&#9203;</div>
+      <h2 style="font-size:19px;">Confirming Payment...</h2>
+      <p style="font-size:13px;color:#64748b;margin:6px 0 14px;">UTR <strong id="subUtrTxt"></strong> received. Screen will redirect automatically the instant it verifies.</p>
+      <a class="btn btn-wa" id="waWaitBtn" target="_blank" rel="noopener">Ping Meera Medicose on WhatsApp</a>
+      <a class="btn btn-ghost" href="/">Return to Store</a>
+    </div>
+
+    <!-- VERIFIED + AUTO-REDIRECT RECEIPT VIEW -->
+    <div id="payVerifiedView" class="status-view">
+      <div class="check-circle">&#10003;</div>
+      <h2 style="font-size:21px;color:#16a34a;">Payment Successful!</h2>
+      <p style="font-size:13px;color:#64748b;margin-top:4px;">Order confirmed at Meera Medicose.</p>
+      <div class="receipt">
+        <div class="rec-row"><span>Order ID</span><strong id="recOrder"></strong></div>
+        <div class="rec-row"><span>Amount Paid</span><strong id="recAmt"></strong></div>
+        <div class="rec-row"><span>UTR / Ref</span><strong id="recUtr"></strong></div>
+        <div class="rec-row"><span>Status</span><strong style="color:#16a34a;">VERIFIED PAID</strong></div>
+      </div>
+      <div class="redir-pill" id="redirPill">Redirecting to your Order Receipt in <span id="redirSec">4</span>s...</div>
+      <a class="btn btn-primary" id="returnNowBtn" href="/">View Order Receipt Now</a>
+      <a class="btn btn-wa" id="waPaidBtn" target="_blank" rel="noopener">Share Receipt on WhatsApp</a>
+    </div>
+
+    <!-- EXPIRED / REJECTED VIEW -->
+    <div id="payFailedView" class="status-view">
+      <div class="check-circle" style="background:#fee2e2;color:#dc2626;">&times;</div>
+      <h2 style="font-size:19px;color:#dc2626;" id="failTitle">Payment Session Expired</h2>
+      <p style="font-size:13px;color:#64748b;margin:8px 0 16px;" id="failSub">Please return to the storefront to start a fresh payment.</p>
+      <a class="btn btn-primary" href="/">Return to Meera Medicose</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const payId = window.location.pathname.split("/").filter(Boolean).pop();
+let totalSecs = 600, remSecs = 0, upiVpa = "", waDigits = "", shopTitle = "Meera Medicose";
+let timerHandle = null, pollHandle = null, sse = null, redirected = false;
+
+function showErr(m) { const b = document.getElementById("errBox"); b.textContent = m; b.style.display = "block"; }
+function copyVpa() {
+  if (!upiVpa) return;
+  navigator.clipboard.writeText(upiVpa).then(() => {
+    const b = document.querySelector(".copy-btn");
+    b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy UPI", 1500);
+  });
+}
+function fmtTime(s) { return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; }
+function showView(id) {
+  ["payActiveView", "paySubmittedView", "payVerifiedView", "payFailedView"].forEach(v => {
+    document.getElementById(v).style.display = v === id ? "block" : "none";
+  });
+}
+
+function startCountdown() {
+  if (timerHandle) clearInterval(timerHandle);
+  timerHandle = setInterval(() => {
+    if (remSecs > 0) remSecs--;
+    document.getElementById("timerTxt").textContent = fmtTime(remSecs);
+    document.getElementById("timerBar").style.width = (totalSecs > 0 ? Math.max(0, (remSecs / totalSecs) * 100) : 0) + "%";
+  }, 1000);
+}
+
+function applyPaymentState(p) {
+  if (!p) return;
+  if (p.status === "verified") {
+    showView("payVerifiedView");
+    document.getElementById("recOrder").textContent = p.order_id;
+    document.getElementById("recAmt").textContent = "₹" + Number(p.amount).toFixed(2);
+    document.getElementById("recUtr").textContent = p.utr || "Instant Auto-Verified";
+
+    const returnUrl = "/?order_paid=" + encodeURIComponent(p.order_id);
+    document.getElementById("returnNowBtn").href = returnUrl;
+    const waBtn = document.getElementById("waPaidBtn");
+    if (waDigits) {
+      const msg = `Namaste ${shopTitle}, Order ${p.order_id} ka ₹${Number(p.amount).toFixed(2)} UPI payment verified ho gaya${p.utr ? " (UTR: " + p.utr + ")" : ""}.`;
+      waBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+      waBtn.style.display = "block";
+    } else waBtn.style.display = "none";
+
+    if (pollHandle) clearInterval(pollHandle);
+    if (timerHandle) clearInterval(timerHandle);
+    if (sse) sse.close();
+
+    if (!redirected) {
+      redirected = true;
+      let sec = 4;
+      const iv = setInterval(() => {
+        sec--;
+        document.getElementById("redirSec").textContent = String(Math.max(0, sec));
+        if (sec <= 0) {
+          clearInterval(iv);
+          window.location.href = returnUrl;
+        }
+      }, 1000);
+    }
+  } else if (p.status === "submitted") {
+    showView("paySubmittedView");
+    document.getElementById("subUtrTxt").textContent = p.utr;
+    const waBtn = document.getElementById("waWaitBtn");
+    if (waDigits) {
+      const msg = `Namaste ${shopTitle}, Order ${p.order_id} ke liye ₹${Number(p.amount).toFixed(2)} UPI pay kiya hai. UTR: ${p.utr}.`;
+      waBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+      waBtn.style.display = "block";
+    } else waBtn.style.display = "none";
+  } else if (p.status === "rejected") {
+    showView("payFailedView");
+    document.getElementById("failTitle").textContent = "Payment Verification Rejected";
+    document.getElementById("failSub").textContent = "UTR match nahi hua. Please shop se WhatsApp par contact karein.";
+    if (pollHandle) clearInterval(pollHandle);
+    if (sse) sse.close();
+  } else if (p.status === "expired") {
+    showView("payFailedView");
+    document.getElementById("failTitle").textContent = "Payment Session Expired";
+    if (pollHandle) clearInterval(pollHandle);
+    if (sse) sse.close();
+  } else {
+    showView("payActiveView");
+  }
+}
+
+async function initPay() {
+  try {
+    const res = await fetch("/api/public/pay/status?id=" + encodeURIComponent(payId));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Payment session not found");
+
+    const p = data.payment;
+    upiVpa = p.upi_vpa;
+    shopTitle = p.merchant_name || data.shop_name || "Meera Medicose";
+    waDigits = (data.whatsapp_number || "").replace(/\D/g, "");
+
+    document.getElementById("merchantName").textContent = shopTitle;
+    document.getElementById("orderIdPill").textContent = p.order_id;
+    document.getElementById("amountTxt").textContent = "₹" + Number(p.amount).toFixed(2);
+    document.getElementById("vpaTxt").textContent = p.upi_vpa;
+
+    remSecs = data.remaining_seconds || 0;
+    totalSecs = Math.max(remSecs, 600);
+    document.getElementById("timerTxt").textContent = fmtTime(remSecs);
+    startCountdown();
+
+    const uri = data.upi_uri;
+    document.getElementById("qrImg").src = "/api/public/qr?data=" + encodeURIComponent(uri);
+    const qPart = uri.replace("upi://pay?", "");
+    document.getElementById("btnPhonePe").href = "phonepe://pay?" + qPart;
+    document.getElementById("btnGPay").href = "tez://upi/pay?" + qPart;
+    document.getElementById("btnPaytm").href = "paytmmp://pay?" + qPart;
+    document.getElementById("btnAnyUpi").href = uri;
+
+    applyPaymentState(p);
+
+    // 1. Instant real-time SSE stream (0ms latency on verification)
+    if (typeof EventSource !== "undefined" && p.status !== "verified") {
+      sse = new EventSource("/api/public/pay/stream?id=" + encodeURIComponent(payId));
+      sse.onmessage = ev => {
+        try { applyPaymentState(JSON.parse(ev.data)); } catch (e) {}
+      };
+    }
+
+    // 2. Fallback safety poll every 6s
+    pollHandle = setInterval(async () => {
+      try {
+        const r = await fetch("/api/public/pay/status?id=" + encodeURIComponent(payId));
+        const d = await r.json();
+        if (r.ok && d.payment) applyPaymentState(d.payment);
+      } catch (e) {}
+    }, 6000);
+  } catch (e) { showErr(e.message); }
+}
+
+async function submitUTR() {
+  document.getElementById("errBox").style.display = "none";
+  const utr = document.getElementById("utrInput").value.trim();
+  if (!/^\d{12}$/.test(utr)) { showErr("Please enter a valid 12-digit numeric UTR number."); return; }
+  const btn = document.getElementById("submitUtrBtn");
+  btn.disabled = true; btn.textContent = "Verifying...";
+  try {
+    const res = await fetch("/api/public/pay/utr", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_id: payId, utr })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "UTR submit failed");
+    applyPaymentState(data.payment);
+  } catch (e) {
+    showErr(e.message);
+    btn.disabled = false; btn.textContent = "Verify with UTR";
+  }
+}
+
+initPay();
+</script>
+</body>
+</html>

@@ -28,6 +28,8 @@ type ShopSettings struct {
 	Tagline             string  `json:"tagline"`
 	WhatsAppNumber      string  `json:"whatsapp_number"`
 	Address             string  `json:"address"`
+	DLNumber            string  `json:"dl_number"`
+	GSTIN               string  `json:"gstin"`
 	StoreOpen           bool    `json:"store_open"`
 	DeliveryEnabled     bool    `json:"delivery_enabled"`
 	PrescriptionEnabled bool    `json:"prescription_enabled"`
@@ -626,6 +628,25 @@ func (s *VaultStore) AddOrderWithPayment(o Order) (Order, *PaymentSession, error
 		}
 	}
 
+	// Auto-deduct stock for ordered catalog items
+	if len(o.Items) > 0 {
+		medChanged := false
+		for _, it := range o.Items {
+			for idx := range s.meds {
+				if s.meds[idx].ID == it.MedID && s.meds[idx].Qty > 0 {
+					s.meds[idx].Qty -= it.Qty
+					if s.meds[idx].Qty < 0 {
+						s.meds[idx].Qty = 0
+					}
+					medChanged = true
+					break
+				}
+			}
+		}
+		if medChanged {
+			_ = s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled)
+		}
+	}
 	s.orders = append([]Order{o}, s.orders...)
 	if err := s.writeJSONFile("orders.json", s.orders, s.settings.EncryptionEnabled); err != nil {
 		return o, pay, err
@@ -1285,4 +1306,94 @@ func (s *VaultStore) SaveDailyBackup() error {
 		}
 	}
 	return nil
+}
+
+func (s *VaultStore) SeedStarterCatalog() (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now().Format(time.RFC3339)
+	exp := time.Now().AddDate(1, 6, 0).Format("2006-01-02")
+	existing := make(map[string]bool, len(s.meds))
+	for _, m := range s.meds {
+		existing[strings.ToLower(strings.TrimSpace(m.Name))] = true
+	}
+	starter := []Medicine{
+		{Name: "Dolo 650 Tablet", Category: "Medicines", Composition: "Paracetamol 650mg", Manufacturer: "Micro Labs", PackSize: "Strip of 15", Description: "Trusted relief for fever, headache, and body pain.", Rack: "A-01", Qty: 50, MRP: 34, SalePrice: 30, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Electral ORS Powder", Category: "Wellness", Composition: "Oral Rehydration Salts IP", Manufacturer: "FDC Ltd", PackSize: "21.8g Sachet", Description: "Restores body fluids and electrolytes during dehydration.", Rack: "B-02", Qty: 60, MRP: 22, SalePrice: 20, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Digene Acidity Gel Mint", Category: "Medicines", Composition: "Magnesium Hydroxide + Simethicone", Manufacturer: "Abbott", PackSize: "200ml Bottle", Description: "Fast relief from acidity, gas, and heartburn.", Rack: "A-04", Qty: 25, MRP: 168, SalePrice: 152, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Dettol Antiseptic Liquid", Category: "Personal Care", Composition: "Chloroxylenol 4.8% w/v", Manufacturer: "Reckitt", PackSize: "250ml Bottle", Description: "First-aid antiseptic protection for cuts and wounds.", Rack: "C-01", Qty: 30, MRP: 155, SalePrice: 145, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Volini Pain Relief Spray", Category: "Personal Care", Composition: "Diclofenac + Methyl Salicylate", Manufacturer: "Sun Pharma", PackSize: "60g Spray", Description: "Quick relief for backache, sprains, and joint pain.", Rack: "C-03", Qty: 20, MRP: 230, SalePrice: 205, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Zincovit Multivitamin", Category: "Wellness", Composition: "Multivitamins + Minerals + Grape Seed", Manufacturer: "Apex Labs", PackSize: "Strip of 15", Description: "Daily immunity and energy supplement.", Rack: "B-05", Qty: 40, MRP: 110, SalePrice: 99, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Shelcal 500 Tablet", Category: "Chronic Care", Composition: "Calcium 500mg + Vitamin D3 250 IU", Manufacturer: "Torrent Pharma", PackSize: "Strip of 15", Description: "Supports bone and joint strength.", Rack: "D-01", Qty: 35, MRP: 144, SalePrice: 129, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Accu-Chek Active Strips", Category: "Devices", Composition: "Blood Glucose Test Strips", Manufacturer: "Roche", PackSize: "Box of 50", Description: "Accurate sugar monitoring strips for Accu-Chek Active.", Rack: "E-02", Qty: 15, MRP: 1099, SalePrice: 990, ExpiryDate: exp, ShowInOTC: true},
+		{Name: "Omron HEM-7120 BP Monitor", Category: "Devices", Composition: "Automatic Digital BP Machine", Manufacturer: "Omron", PackSize: "1 Unit", Description: "Clinically validated upper-arm blood pressure monitor.", Rack: "E-01", Qty: 5, MRP: 2490, SalePrice: 2150, ExpiryDate: "", ShowInOTC: true},
+		{Name: "Pampers Active Baby Pants (M)", Category: "Baby Care", Composition: "Aloe Vera Diaper Pants", Manufacturer: "P&G", PackSize: "Pack of 20", Description: "Overnight dryness and rash protection for babies.", Rack: "F-01", Qty: 18, MRP: 349, SalePrice: 315, ExpiryDate: exp, ShowInOTC: true},
+	}
+	added := 0
+	for _, m := range starter {
+		if existing[strings.ToLower(m.Name)] {
+			continue
+		}
+		m.ID = randomID("MED")
+		m.UpdatedAt = now
+		s.meds = append(s.meds, m)
+		added++
+	}
+	if added > 0 {
+		if err := s.writeJSONFile("medicines.json", s.meds, s.settings.EncryptionEnabled); err != nil {
+			return added, err
+		}
+	}
+	return added, nil
+}
+
+func (s *VaultStore) RestoreBackupZip(zipData []byte) (int, error) {
+	zr, err := zip.NewReader(bytes.NewReader(zipData), int64(len(zipData)))
+	if err != nil {
+		return 0, errors.New("invalid zip archive")
+	}
+	allowed := map[string]bool{
+		"settings.json":  true,
+		"orders.json":    true,
+		"payments.json":  true,
+		"upi_inbox.json": true,
+		"refills.json":   true,
+		"medicines.json": true,
+	}
+	s.mu.Lock()
+	restored := 0
+	for _, f := range zr.File {
+		base := filepath.Base(f.Name)
+		if !allowed[base] {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			continue
+		}
+		b, err := io.ReadAll(io.LimitReader(rc, 20<<20))
+		_ = rc.Close()
+		if err != nil {
+			continue
+		}
+		// Validate that the file is readable (plain JSON or decryptable with current key)
+		plain, decErr := s.decrypt(b)
+		if decErr != nil || !json.Valid(plain) {
+			s.mu.Unlock()
+			return restored, fmt.Errorf("cannot verify %s (wrong vault key or corrupted JSON)", base)
+		}
+		if err := atomicWriteFile(filepath.Join(s.dataDir, base), b, 0600); err != nil {
+			s.mu.Unlock()
+			return restored, err
+		}
+		restored++
+	}
+	s.mu.Unlock()
+	if restored == 0 {
+		return 0, errors.New("no valid vault JSON files found in zip")
+	}
+	if err := s.loadAll(); err != nil {
+		return restored, err
+	}
+	return restored, nil
 }

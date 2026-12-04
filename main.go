@@ -12,13 +12,17 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"context"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"strings"
 	"time"
 )
 
-//go:embed ui/customer.html ui/admin.html ui/pay.html ui/pay_panel.html
+//go:embed customer.html admin.html pay.html pay_panel.html invoice.html
 var uiFS embed.FS
 
 type Server struct {
@@ -26,7 +30,10 @@ type Server struct {
 	deployer   *AutoDeployer
 	broker     *PayEventBroker
 	imapObs    *ImapObserver
-	sessionKey []byte
+	sessionKey   []byte
+	loginLimiter *RateLimiter
+	orderLimiter *RateLimiter
+	startedAt    time.Time
 }
 
 func main() {
@@ -55,7 +62,10 @@ func main() {
 		deployer:   NewAutoDeployer(store),
 		broker:     broker,
 		imapObs:    imapObs,
-		sessionKey: sKey[:],
+		sessionKey:   sKey[:],
+		loginLimiter: NewRateLimiter(8, 10*time.Minute),
+		orderLimiter: NewRateLimiter(25, 5*time.Minute),
+		startedAt:    time.Now(),
 	}
 
 	go func() {
@@ -76,6 +86,10 @@ func main() {
 	mux.HandleFunc("/cp", srv.handleAdminUI)
 	mux.HandleFunc("/pay-panel", srv.handlePayPanelUI)
 	mux.HandleFunc("/pay/", srv.handlePayUI)
+	mux.HandleFunc("/invoice/", srv.handleInvoiceUI)
+	mux.HandleFunc("/healthz", srv.handleHealthz)
+	mux.HandleFunc("/manifest.json", srv.handleManifest)
+	mux.HandleFunc("/icon.svg", srv.handleAppIcon)
 
 	// Public storefront, Live SSE UPI checkout & Webhooks
 	mux.HandleFunc("/api/public/info", srv.handlePublicInfo)
@@ -121,7 +135,10 @@ func main() {
 	mux.HandleFunc("/api/admin/medicines/delete", srv.requireAuth(srv.handleMedicineDelete))
 
 	mux.HandleFunc("/api/admin/settings", srv.requireAuth(srv.handleSettings))
+	mux.HandleFunc("/api/admin/invoice", srv.requireAuth(srv.handleAdminInvoice))
+	mux.HandleFunc("/api/admin/medicines/seed", srv.requireAuth(srv.handleSeedCatalog))
 	mux.HandleFunc("/api/admin/backup", srv.requireAuth(srv.handleBackupDownload))
+	mux.HandleFunc("/api/admin/restore", srv.requireAuth(srv.handleBackupRestore))
 
 	// Auto-Deploy Control Panel APIs
 	mux.HandleFunc("/api/admin/deploy/status", srv.requireAuth(srv.handleDeployStatus))
@@ -135,8 +152,20 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Printf("Meera Medicose v3.0 (MeeraPay Sovereign Gateway) running on :%s | Store: / | CP: /cp | Payment Panel: /pay-panel", port)
-	log.Fatal(httpSrv.ListenAndServe())
+	go func() {
+		log.Printf("Medico v4.0 Production Server running on :%s | Store: / | CP: /cp | Payment Panel: /pay-panel | Health: /healthz", port)
+		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("HTTP server error: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Shutting down Medico cleanly...")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = httpSrv.Shutdown(ctx)
 }
 
 func withSecurityHeaders(next http.Handler) http.Handler {
@@ -200,7 +229,7 @@ func (s *Server) handleCustomerUI(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	b, err := uiFS.ReadFile("ui/customer.html")
+	b, err := uiFS.ReadFile("customer.html")
 	if err != nil {
 		http.Error(w, "UI missing", http.StatusInternalServerError)
 		return
@@ -210,7 +239,7 @@ func (s *Server) handleCustomerUI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAdminUI(w http.ResponseWriter, r *http.Request) {
-	b, err := uiFS.ReadFile("ui/admin.html")
+	b, err := uiFS.ReadFile("admin.html")
 	if err != nil {
 		http.Error(w, "Admin UI missing", http.StatusInternalServerError)
 		return
@@ -220,7 +249,7 @@ func (s *Server) handleAdminUI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePayPanelUI(w http.ResponseWriter, r *http.Request) {
-	b, err := uiFS.ReadFile("ui/pay_panel.html")
+	b, err := uiFS.ReadFile("pay_panel.html")
 	if err != nil {
 		http.Error(w, "Payment Panel UI missing", http.StatusInternalServerError)
 		return
@@ -230,7 +259,7 @@ func (s *Server) handlePayPanelUI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePayUI(w http.ResponseWriter, r *http.Request) {
-	b, err := uiFS.ReadFile("ui/pay.html")
+	b, err := uiFS.ReadFile("pay.html")
 	if err != nil {
 		http.Error(w, "Payment UI missing", http.StatusInternalServerError)
 		return
@@ -375,6 +404,10 @@ func (s *Server) handlePublicInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateOrder(w http.ResponseWriter, r *http.Request) {
+	if !s.orderLimiter.Allow(clientIP(r)) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests, please wait a minute"})
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
@@ -575,6 +608,10 @@ func (s *Server) handlePayStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePaySubmitUTR(w http.ResponseWriter, r *http.Request) {
+	if !s.orderLimiter.Allow(clientIP(r)) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many attempts, wait a moment"})
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
@@ -597,6 +634,10 @@ func (s *Server) handlePaySubmitUTR(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
+	if !s.loginLimiter.Allow(clientIP(r)) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many login attempts, try again in 10 minutes"})
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
@@ -683,10 +724,13 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			dueRefills++
 		}
 	}
-	expiringMeds := 0
+	expiringMeds, lowStock := 0, 0
 	for _, m := range meds {
 		if m.ExpiryDate != "" && m.ExpiryDate <= expiryCutoff {
 			expiringMeds++
+		}
+		if m.Qty <= 5 {
+			lowStock++
 		}
 	}
 
@@ -704,6 +748,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			"due_refills":         dueRefills,
 			"total_refills":       len(refills),
 			"expiring_meds":       expiringMeds,
+			"low_stock":           lowStock,
 			"total_meds":          len(meds),
 		},
 		"settings": map[string]any{
@@ -711,6 +756,8 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			"tagline":               cfg.Tagline,
 			"whatsapp_number":       cfg.WhatsAppNumber,
 			"address":               cfg.Address,
+			"dl_number":             cfg.DLNumber,
+			"gstin":                 cfg.GSTIN,
 			"store_open":            cfg.StoreOpen,
 			"delivery_enabled":      cfg.DeliveryEnabled,
 			"prescription_enabled":  cfg.PrescriptionEnabled,
@@ -1004,6 +1051,8 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		Tagline             *string  `json:"tagline"`
 		WhatsAppNumber      *string  `json:"whatsapp_number"`
 		Address             *string  `json:"address"`
+		DLNumber            *string  `json:"dl_number"`
+		GSTIN               *string  `json:"gstin"`
 		StoreOpen           *bool    `json:"store_open"`
 		DeliveryEnabled     *bool    `json:"delivery_enabled"`
 		PrescriptionEnabled *bool    `json:"prescription_enabled"`
@@ -1048,6 +1097,12 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.Address != nil {
 			c.Address = strings.TrimSpace(*body.Address)
+		}
+		if body.DLNumber != nil {
+			c.DLNumber = strings.TrimSpace(*body.DLNumber)
+		}
+		if body.GSTIN != nil {
+			c.GSTIN = strings.TrimSpace(*body.GSTIN)
 		}
 		if body.StoreOpen != nil {
 			c.StoreOpen = *body.StoreOpen

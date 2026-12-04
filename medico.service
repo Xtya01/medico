@@ -8,8 +8,8 @@ WorkingDirectory=/opt/medico
 ExecStart=/opt/medico/medico
 Restart=always
 RestartSec=2
-# 512M cap gives Go room to self-compile on GitHub push without OOM on 1 GB Oracle Micro VPS
 MemoryMax=512M
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/usr/local/go/bin
 Environment=PORT=8080
 Environment=DATA_DIR=/opt/medico/data
 Environment=GIT_REPO_DIR=/opt/medico/src
