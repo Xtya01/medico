@@ -1212,3 +1212,117 @@ func (s *Server) handleBackupDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename="+fname)
 	_, _ = w.Write(zipBytes)
 }
+
+func (s *Server) handleInvoiceUI(w http.ResponseWriter, r *http.Request) {
+	b, err := uiFS.ReadFile("invoice.html")
+	if err != nil {
+		http.Error(w, "Invoice UI missing", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(b)
+}
+
+func (s *Server) handleAdminInvoice(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	ord, ok := s.store.GetOrderByID(id)
+	if !ok {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		return
+	}
+	cfg := s.store.GetSettings()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"order": ord,
+		"shop": map[string]string{
+			"shop_name":       cfg.ShopName,
+			"address":         cfg.Address,
+			"dl_number":       cfg.DLNumber,
+			"gstin":           cfg.GSTIN,
+			"whatsapp_number": cfg.WhatsAppNumber,
+		},
+	})
+}
+
+func (s *Server) handleSeedCatalog(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	added, err := s.store.SeedStarterCatalog()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "added": added})
+}
+
+func (s *Server) handleBackupRestore(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 25<<20)
+	if err := r.ParseMultipartForm(25 << 20); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "zip file too large or invalid"})
+		return
+	}
+	file, _, err := r.FormFile("backup")
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "backup zip file required"})
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, 25<<20))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "failed to read zip"})
+		return
+	}
+	n, err := s.store.RestoreBackupZip(data)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "restored_files": n})
+}
+
+func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	cfg := s.store.GetSettings()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":           true,
+		"app":          "Medico",
+		"version":      "4.3.0",
+		"shop_name":    cfg.ShopName,
+		"uptime_sec":   int64(time.Since(s.startedAt).Seconds()),
+		"alloc_mb":     fmt.Sprintf("%.2f", float64(ms.Alloc)/(1024*1024)),
+		"goroutines":   runtime.NumGoroutine(),
+		"vault_locked": cfg.EncryptionEnabled,
+	})
+}
+
+func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
+	cfg := s.store.GetSettings()
+	name := cfg.ShopName
+	if name == "" {
+		name = "Meera Medicose"
+	}
+	w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"name":             name,
+		"short_name":       "Medico",
+		"start_url":        "/",
+		"display":          "standalone",
+		"background_color": "#f1f5f9",
+		"theme_color":      "#0f766e",
+		"icons": []map[string]string{
+			{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+		},
+	})
+}
+
+func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0f766e"/><path d="M54 28h20v26h26v20H74v26H54V74H28V54h26z" fill="#ffffff"/></svg>`))
+}
