@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MeeraPay — Sovereign UPI Gateway Panel</title>
+<style>
+  :root {
+    --bg: #070d19; --surface: #111c32; --page: #f1f5f9; --card: #ffffff;
+    --ink: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --primary: #0f766e; --emerald: #10b981; --warn: #d97706; --danger: #dc2626; --wa: #16a34a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 16px; }
+  .login-card { background: #fff; border-radius: 20px; padding: 28px; width: 100%; max-width: 360px; text-align: center; }
+  .pin-input { width: 100%; padding: 12px; font-size: 20px; text-align: center; letter-spacing: 6px; border: 1px solid var(--border); border-radius: 12px; margin: 14px 0 12px; }
+  header { background: linear-gradient(135deg, #070d19 0%, #0f2942 100%); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo-sq { width: 34px; height: 34px; border-radius: 10px; background: var(--emerald); color: #06281e; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  header h1 { font-size: 17px; font-weight: 800; }
+  .hdr-sub { font-size: 11px; color: #94a3b8; }
+  .hdr-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 9px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-emerald { background: var(--emerald); color: #052e16; }
+  .btn-wa { background: var(--wa); color: #fff; }
+  .btn-ghost { background: #e2e8f0; color: var(--ink); }
+  .btn-dark { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .kpi-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+  .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .kpi-val.green { color: #059669; }
+  .kpi-val.warn { color: var(--warn); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tab { background: #fff; border: 1px solid var(--border); padding: 9px 15px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff; }
+  label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+  .table-wrap { overflow-x: auto; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .tag-done { background: #dcfce7; color: #166534; }
+  .tag-pending { background: #fef3c7; color: #92400e; }
+  .tag-billed { background: #dbeafe; color: #1e40af; }
+  .tag-red { background: #fee2e2; color: #991b1b; }
+  .code-line { display: flex; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: .2s; }
+  .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--emerald); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .pay-link-result { display: none; margin-top: 12px; padding: 12px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; display: none; z-index: 60; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="logo-sq" style="margin:0 auto 10px;width:44px;height:44px;font-size:20px;">₹</div>
+    <h1 style="font-size:20px;">MeeraPay Gateway</h1>
+    <p style="font-size:13px;color:#64748b;margin-top:4px;">Enter Admin PIN to open Sovereign Payment Panel</p>
+    <input type="password" id="pinInput" class="pin-input" placeholder="••••" inputmode="numeric">
+    <div id="loginErr" style="color:#dc2626;font-size:12px;margin-bottom:10px;display:none;"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="doLogin()">Unlock Payment Panel</button>
+  </div>
+</div>
+
+<div id="appView" style="display:none;">
+  <header>
+    <div class="brand">
+      <div class="logo-sq">₹</div>
+      <div>
+        <h1 id="hdrTitle">MeeraPay Sovereign Gateway</h1>
+        <div class="hdr-sub">0% Fee Direct Bank Settlement &bull; Dual Auto-Verify (SMS + Gmail IMAP) &bull; SSE Instant Redirect</div>
+      </div>
+    </div>
+    <div class="hdr-btns">
+      <a class="btn btn-dark btn-sm" href="/cp">Store CP</a>
+      <a class="btn btn-dark btn-sm" href="/" target="_blank">Storefront</a>
+      <button class="btn btn-emerald btn-sm" onclick="loadPanel()">Refresh</button>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">Lock</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">Today's Verified Collection</div>
+        <div class="kpi-val green" id="kTodayAmt">₹0.00</div>
+        <div class="kpi-sub" id="kTodayCnt">0 payments today</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">This Month's Collection</div>
+        <div class="kpi-val" id="kMonthAmt">₹0.00</div>
+        <div class="kpi-sub" id="kMonthCnt">0 payments this month</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Pending / Active Queue</div>
+        <div class="kpi-val warn" id="kPending">0</div>
+        <div class="kpi-sub">Waiting for payment or UTR</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Auto-Verification Rate</div>
+        <div class="kpi-val" id="kAutoRate">0%</div>
+        <div class="kpi-sub" id="kAutoSub">0 auto / 0 total verified</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="ledger" onclick="switchTab('ledger')">Transactions &amp; Quick Pay Link</button>
+      <button class="tab" data-tab="observers" onclick="switchTab('observers')">Dual Auto-Verify (SMS + Gmail IMAP)</button>
+      <button class="tab" data-tab="reconcile" onclick="switchTab('reconcile')">Bank CSV Reconcile &amp; API</button>
+    </div>
+
+    <!-- TAB 1: LEDGER & QUICK PAY LINK -->
+    <div id="tab-ledger" class="panel active">
+      <div class="card">
+        <div class="card-hdr"><strong>Quick Instant UPI Payment Link Generator</strong><span style="font-size:12px;color:#64748b;">Create a Razorpay-style link in 2 seconds</span></div>
+        <form id="quickLinkForm" class="grid-form">
+          <div><label>Customer Name *</label><input id="qlName" required placeholder="Ramesh Ji"></div>
+          <div><label>WhatsApp / Mobile</label><input id="qlPhone" placeholder="9198XXXXXXXX"></div>
+          <div><label>Amount (₹) *</label><input id="qlAmt" type="number" step="0.01" min="1" required placeholder="450"></div>
+          <div><label>Note / Bill Ref</label><input id="qlNote" placeholder="BP Monthly Medicines"></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">Generate Pay Link</button></div>
+        </form>
+        <div class="pay-link-result" id="qlResult">
+          <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:6px;">Payment Link Ready (Auto-Expires in Timer Window):</div>
+          <div class="code-line">
+            <span id="qlUrlTxt" style="flex:1;overflow-x:auto;"></span>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('qlUrlTxt')">Copy</button>
+            <a class="btn btn-wa btn-sm" id="qlWaBtn" target="_blank" rel="noopener">Send WhatsApp</a>
+            <a class="btn btn-primary btn-sm" id="qlOpenBtn" target="_blank" rel="noopener">Open</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <strong>Live Transactions Ledger</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <input id="txSearch" placeholder="Search Order, Name, UTR..." style="width:200px;" oninput="renderLedger()">
+            <select id="txStatus" onchange="renderLedger()" style="width:auto;">
+              <option value="all">All Status</option>
+              <option value="verified">Verified Paid</option>
+              <option value="submitted">Submitted UTR</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select id="txDate" onchange="renderLedger()" style="width:auto;">
+              <option value="all">All Dates</option>
+              <option value="today">Today</option>
+              <option value="month">This Month</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="exportLedgerCSV()">Export Accounting CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Payment / Order</th><th>Customer</th><th>Amount</th><th>UTR &amp; Verification</th><th>Actions</th></tr></thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DUAL AUTO-VERIFY (SMS + GMAIL IMAP) -->
+    <div id="tab-observers" class="panel">
+      <div class="card">
+        <div class="card-hdr"><strong>Channel 1: Android SMS / Notification Forwarder (Instant ~2s)</strong></div>
+        <div class="toggle-row" style="padding-top:0;">
+          <div><strong>Enable UPI SMS/Notification Auto-Verify Webhook</strong></div>
+          <label class="switch"><input type="checkbox" id="tgUpiAuto" onchange="saveGatewayToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div><strong>Zero-UTR Exact-Amount Instant Match (Unique-Paise Engine)</strong><div style="font-size:12px;color:#64748b;">Customer pays QR &rarr; auto-verifies &amp; redirects immediately without typing UTR</div></div>
+          <label class="switch"><input type="checkbox" id="tgUpiAmtMatch" onchange="saveGatewayToggles()"><span class="slider"></span></label>
+        </div>
+        <div style="margin:12px 0;">
+          <label>POST Webhook URL (MacroDroid / Automate / SMS Forwarder)</label>
+          <div class="code-line">
+            <span id="upiWebhookUrl" style="flex:1;overflow-x:auto;"></span>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('upiWebhookUrl')">Copy URL</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="testSmsInput" placeholder="Test SMS: Rs. 250.00 credited to a/c via UPI Ref No 432198765432" style="flex:1;min-width:240px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="testSms()">Simulate Bank SMS</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <strong>Channel 2: 24x7 Phone-Free Gmail / Bank-Email IMAP Auto-Verifier</strong>
+          <span class="tag tag-billed" id="imapStatusTag">Disabled</span>
+        </div>
+        <div class="toggle-row" style="padding-top:0;">
+          <div><strong>Enable Gmail IMAP Poller (Checks Bank Credit Emails Every 30s)</strong><div style="font-size:12px;color:#64748b;">Works 24x7 even if the shop's Android phone is switched off</div></div>
+          <label class="switch"><input type="checkbox" id="tgImap" onchange="saveGatewayToggles()"><span class="slider"></span></label>
+        </div>
+        <form id="imapForm" class="grid-form" style="margin-top:10px;">
+          <div><label>IMAP Server</label><input id="imapHost" placeholder="imap.gmail.com:993"></div>
+          <div><label>Bank Alert Gmail Address</label><input id="imapEmail" type="email" placeholder="meeramedicose@gmail.com"></div>
+          <div><label>Gmail 16-Char App Password</label><input id="imapPass" type="password" placeholder="Leave blank to keep saved"></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">Save IMAP Config</button></div>
+        </form>
+        <div id="imapDiag" style="font-size:12px;color:#64748b;margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><strong>Live Incoming Credit Alerts Feed (SMS + Gmail IMAP)</strong></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time / Source</th><th>Parsed UTR</th><th>Amount</th><th>Matched Order</th><th>Alert Snippet</th></tr></thead>
+            <tbody id="inboxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BANK CSV RECONCILE & EXTERNAL API -->
+    <div id="tab-reconcile" class="panel">
+      <div class="card">
+        <div class="card-hdr"><strong>Bank Statement CSV Reconciler (Audit-Grade Match)</strong></div>
+        <p style="font-size:13px;color:#475569;margin-bottom:10px;">Upload your bank statement CSV (parsed locally in your browser). Any 12-digit UTR matching your payments will be marked <strong>RECONCILED</strong>.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <input type="file" id="csvFile" accept=".csv,.txt" style="max-width:340px;">
+          <button class="btn btn-primary" type="button" onclick="runCsvReconcile()">Reconcile Statement CSV</button>
+        </div>
+        <div id="reconcileMsg" style="font-size:13px;margin-top:10px;color:#059669;font-weight:600;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><strong>MeeraPay Merchant API (Reuse on Any Other Website/App)</strong></div>
+        <label>Your Sovereign Gateway API Key (Header: X-API-Key)</label>
+        <div class="code-line" style="margin-bottom:12px;">
+          <span id="gwApiKeyTxt" style="flex:1;overflow-x:auto;"></span>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('gwApiKeyTxt')">Copy API Key</button>
+        </div>
+        <label>Create Order API Example (Same clean contract as AutoUPI — 0% fee forever)</label>
+        <pre id="apiSnippet" style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-size:12px;overflow-x:auto;"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let state = { payments: [], upi_inbox: [], settings: {}, stats: {}, imap_status: {} };
+
+function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 3000); }
+function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => toast("Copied!")); }
+function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function cleanPhone(p) { let d = String(p || "").replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; }
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (res.status === 401) {
+    document.getElementById("appView").style.display = "none";
+    document.getElementById("loginView").style.display = "flex";
+    throw new Error("Unauthorized");
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function doLogin() {
+  const pin = document.getElementById("pinInput").value.trim();
+  const errEl = document.getElementById("loginErr");
+  errEl.style.display = "none";
+  try {
+    await api("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+    document.getElementById("pinInput").value = "";
+    document.getElementById("loginView").style.display = "none";
+    document.getElementById("appView").style.display = "block";
+    await loadPanel();
+  } catch (e) { errEl.textContent = "Wrong PIN"; errEl.style.display = "block"; }
+}
+document.getElementById("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+async function doLogout() { await fetch("/api/admin/logout", { method: "POST" }); location.reload(); }
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+}
+
+async function loadPanel() {
+  try {
+    const d = await api("/api/admin/dashboard");
+    state = d;
+    document.getElementById("hdrTitle").textContent = (d.settings.shop_name || "Meera Medicose") + " — MeeraPay Gateway";
+    document.getElementById("kTodayAmt").textContent = "₹" + Number(d.stats.today_collection || 0).toFixed(2);
+    document.getElementById("kTodayCnt").textContent = `${d.stats.today_count || 0} verified payments today`;
+    document.getElementById("kMonthAmt").textContent = "₹" + Number(d.stats.month_collection || 0).toFixed(2);
+    document.getElementById("kMonthCnt").textContent = `${d.stats.month_count || 0} verified payments this month`;
+    document.getElementById("kPending").textContent = d.stats.pending_payments || 0;
+
+    const ver = d.stats.verified_payments || 0;
+    const autoV = d.stats.auto_verified_count || 0;
+    const rate = ver > 0 ? Math.round((autoV / ver) * 100) : 0;
+    document.getElementById("kAutoRate").textContent = rate + "%";
+    document.getElementById("kAutoSub").textContent = `${autoV} auto / ${ver} total verified`;
+
+    document.getElementById("tgUpiAuto").checked = !!d.settings.upi_auto_verify;
+    document.getElementById("tgUpiAmtMatch").checked = !!d.settings.upi_auto_match_amount;
+    document.getElementById("tgImap").checked = !!d.settings.imap_enabled;
+    document.getElementById("imapHost").value = d.settings.imap_host || "imap.gmail.com:993";
+    document.getElementById("imapEmail").value = d.settings.imap_email || "";
+
+    const im = d.imap_status || {};
+    const imTag = document.getElementById("imapStatusTag");
+    if (!d.settings.imap_enabled) { imTag.textContent = "Disabled"; imTag.className = "tag tag-billed"; }
+    else if (im.last_error) { imTag.textContent = "Error"; imTag.className = "tag tag-red"; }
+    else { imTag.textContent = "Active (30s poll)"; imTag.className = "tag tag-done"; }
+    document.getElementById("imapDiag").textContent = im.last_error
+      ? `Last error: ${im.last_error}`
+      : (im.last_check ? `Last checked: ${im.last_check.slice(0,19).replace("T"," ")}` : "Enter Gmail address + 16-char Google App Password to enable.");
+
+    const origin = window.location.origin;
+    document.getElementById("upiWebhookUrl").textContent = `${origin}/api/webhook/upi-sms?token=${encodeURIComponent(d.settings.upi_webhook_token || "")}`;
+    document.getElementById("gwApiKeyTxt").textContent = d.settings.gateway_api_key || "";
+    document.getElementById("apiSnippet").textContent =
+`curl -X POST ${origin}/api/v1/create-order \\
+  -H "X-API-Key: ${d.settings.gateway_api_key || "YOUR_KEY"}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amount": 499, "customer_name": "Rahul", "phone": "919876543210"}'`;
+
+    renderLedger();
+    renderInbox();
+  } catch (e) {}
+}
+
+function renderLedger() {
+  const q = (document.getElementById("txSearch").value || "").trim().toLowerCase();
+  const st = document.getElementById("txStatus").value;
+  const df = document.getElementById("txDate").value;
+  const today = new Date().toISOString().slice(0, 10);
+  const month = today.slice(0, 7);
+
+  const rows = (state.payments || []).filter(p => {
+    if (st !== "all" && p.status !== st) return false;
+    if (df === "today" && !(p.created_at || "").startsWith(today)) return false;
+    if (df === "month" && !(p.created_at || "").startsWith(month)) return false;
+    if (q) {
+      const hay = `${p.id} ${p.order_id} ${p.customer_name} ${p.phone} ${p.utr}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const tb = document.getElementById("ledgerBody");
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No matching transactions.</td></tr>'; return; }
+  tb.innerHTML = rows.map(p => {
+    const badge = p.status === "verified" ? `<span class="tag tag-done">PAID (${esc(p.verified_by || "verified")})</span>`
+      : p.status === "submitted" ? '<span class="tag tag-pending">VERIFY UTR</span>'
+      : p.status === "rejected" ? '<span class="tag tag-red">REJECTED</span>'
+      : `<span class="tag tag-billed">${esc(p.status.toUpperCase())}</span>`;
+    const recTag = p.reconciled ? ' <span class="tag tag-done">RECONCILED</span>' : '';
+    const acts = (p.status === "submitted" || p.status === "pending")
+      ? `<button class="btn btn-wa btn-sm" onclick="verifyPay('${esc(p.id)}','approve')">Approve</button>
+         <button class="btn btn-danger btn-sm" onclick="verifyPay('${esc(p.id)}','reject')">Reject</button>
+         <a class="btn btn-ghost btn-sm" href="/pay/${encodeURIComponent(p.id)}" target="_blank">Pay Page</a>`
+      : `<a class="btn btn-ghost btn-sm" href="/pay/${encodeURIComponent(p.id)}" target="_blank">Receipt</a>`;
+    return `<tr>
+      <td><strong>${esc(p.id)}</strong><div style="font-size:11px;color:#64748b;">Order: ${esc(p.order_id)} &bull; ${esc((p.created_at || "").slice(0,16).replace("T"," "))}</div></td>
+      <td><strong>${esc(p.customer_name || "Walk-in")}</strong><div>${esc(p.phone)}</div><div style="font-size:11px;color:#64748b;">${esc(p.note)}</div></td>
+      <td><strong style="font-size:15px;">₹${Number(p.amount || 0).toFixed(2)}</strong></td>
+      <td><div style="font-family:monospace;font-weight:700;">${esc(p.utr || "-")}</div><div style="margin-top:4px;">${badge}${recTag}</div></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap;">${acts}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderInbox() {
+  const rows = state.upi_inbox || [];
+  const tb = document.getElementById("inboxBody");
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No incoming credit alerts yet.</td></tr>'; return; }
+  tb.innerHTML = rows.map(c => `<tr>
+    <td><div>${esc((c.received_at || "").slice(0,16).replace("T"," "))}</div><div style="font-size:11px;color:#64748b;">${esc(c.sender)}</div></td>
+    <td style="font-family:monospace;font-weight:700;">${esc(c.utr || "-")}</td>
+    <td><strong>₹${Number(c.amount || 0).toFixed(2)}</strong></td>
+    <td>${c.matched_order_id ? `<span class="tag tag-done">${esc(c.matched_order_id)}</span>` : '<span class="tag tag-billed">Ready</span>'}</td>
+    <td style="font-size:12px;color:#475569;">${esc(c.snippet)}</td>
+  </tr>`).join("");
+}
+
+document.getElementById("quickLinkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    const res = await api("/api/admin/payments/create", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customer_name: document.getElementById("qlName").value.trim(),
+        phone: document.getElementById("qlPhone").value.trim(),
+        amount: parseFloat(document.getElementById("qlAmt").value || "0"),
+        note: document.getElementById("qlNote").value.trim()
+      })
+    });
+    const fullUrl = window.location.origin + res.pay_url;
+    document.getElementById("qlUrlTxt").textContent = fullUrl;
+    document.getElementById("qlOpenBtn").href = fullUrl;
+    const phone = cleanPhone(res.payment.phone);
+    const msg = `Namaste ${res.payment.customer_name || ""} ji, ${state.settings.shop_name || "Meera Medicose"} ka ₹${Number(res.payment.amount).toFixed(2)} payment link: ${fullUrl}`;
+    const waBtn = document.getElementById("qlWaBtn");
+    waBtn.href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    document.getElementById("qlResult").style.display = "block";
+    e.target.reset();
+    toast("Instant UPI Link Created!");
+    loadPanel();
+  } catch (err) { toast(err.message); }
+});
+
+async function verifyPay(id, action) {
+  await api("/api/admin/payments/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+  toast(action === "approve" ? "Marked PAID & customer redirected!" : "Rejected");
+  loadPanel();
+}
+
+async function saveGatewayToggles() {
+  await api("/api/admin/settings", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      upi_auto_verify: document.getElementById("tgUpiAuto").checked,
+      upi_auto_match_amount: document.getElementById("tgUpiAmtMatch").checked,
+      imap_enabled: document.getElementById("tgImap").checked
+    })
+  });
+  toast("Gateway controls updated");
+  loadPanel();
+}
+
+document.getElementById("imapForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  await api("/api/admin/settings", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      imap_host: document.getElementById("imapHost").value.trim(),
+      imap_email: document.getElementById("imapEmail").value.trim(),
+      imap_app_pass: document.getElementById("imapPass").value.trim()
+    })
+  });
+  document.getElementById("imapPass").value = "";
+  toast("Gmail IMAP config saved");
+  loadPanel();
+});
+
+async function testSms() {
+  const txt = document.getElementById("testSmsInput").value.trim();
+  if (!txt) return;
+  try {
+    const res = await api("/api/admin/upi/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: txt, sender: "Panel-Test" }) });
+    toast(res.matched ? `Auto-Verified Order ${res.matched_order}!` : `Logged UTR ${res.parsed_utr} (₹${res.parsed_amount})`);
+    document.getElementById("testSmsInput").value = "";
+    loadPanel();
+  } catch (e) { toast(e.message); }
+}
+
+async function runCsvReconcile() {
+  const f = document.getElementById("csvFile").files[0];
+  if (!f) { toast("Select a bank statement CSV file first"); return; }
+  const text = await f.text();
+  const lines = text.split(/\r?\n/);
+  const rows = [];
+  for (const line of lines) {
+    const mUtr = line.match(/\b(\d{12})\b/);
+    if (!mUtr) continue;
+    const nums = line.match(/\b\d+(?:,\d{3})*(?:\.\d{1,2})\b/g);
+    let amt = 0;
+    if (nums && nums.length) amt = parseFloat(nums[0].replace(/,/g, ""));
+    rows.push({ utr: mUtr[1], amount: amt });
+  }
+  if (!rows.length) { toast("No 12-digit UTRs found in CSV"); return; }
+  const res = await api("/api/admin/payments/reconcile", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rows })
+  });
+  document.getElementById("reconcileMsg").textContent = `Scanned ${rows.length} UTR lines — Reconciled ${res.reconciled_count} payment(s)!`;
+  loadPanel();
+}
+
+function exportLedgerCSV() {
+  const headers = ["PayID","OrderID","Customer","Phone","Amount","UTR","Status","VerifiedBy","Reconciled","CreatedAt"];
+  const rows = (state.payments || []).map(p => [p.id, p.order_id, p.customer_name, p.phone, p.amount, p.utr, p.status, p.verified_by, p.reconciled, p.created_at]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = `meerapay-ledger-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+fetch("/api/admin/me").then(r => {
+  if (r.ok) {
+    document.getElementById("loginView").style.display = "none";
+    document.getElementById("appView").style.display = "block";
+    loadPanel();
+  }
+});
+</script>
+</body>
+</html>

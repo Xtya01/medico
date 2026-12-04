@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meera Medicose — Online Pharmacy</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --primary: #0f766e; --primary-d: #115e59; --accent: #ecfdf5;
+    --border: #e2e8f0; --danger: #dc2626; --warn: #d97706; --wa: #16a34a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 84px; }
+  .topbar { position: sticky; top: 0; z-index: 30; background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; padding: 12px 14px; box-shadow: 0 2px 12px rgba(15,23,42,0.15); }
+  .topbar-in { max-width: 1080px; margin: 0 auto; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 19px; font-weight: 800; }
+  .brand p { font-size: 11px; opacity: 0.9; }
+  .top-btns { display: flex; gap: 6px; }
+  .chip-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .search-bar { margin-top: 10px; }
+  .search-bar input { width: 100%; padding: 10px 14px; border-radius: 12px; border: none; font-size: 14px; outline: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 14px; }
+  .rx-banner { background: #fff; border: 1px solid #99f6e4; border-radius: 16px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .rx-banner h2 { font-size: 15px; color: var(--primary-d); }
+  .rx-banner p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .cat { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .cat.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  .pcard { background: var(--card); border: 1px solid var(--border); border-radius: 15px; overflow: hidden; display: flex; flex-direction: column; transition: transform .12s, box-shadow .15s; }
+  .pcard:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
+  .pimg-wrap { height: 132px; background: #f8fafc; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+  .pimg-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  .p-icon { font-size: 38px; opacity: 0.7; }
+  .rx-tag { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .rx-tag.rx { background: #fee2e2; color: #991b1b; }
+  .rx-tag.otc { background: #dcfce7; color: #166534; }
+  .off-tag { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #0f766e; color: #fff; }
+  .pbody { padding: 11px; flex: 1; display: flex; flex-direction: column; }
+  .pname { font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.3; }
+  .psub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .pprice { margin-top: 8px; display: flex; align-items: baseline; gap: 6px; }
+  .sale { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .mrp { font-size: 12px; color: var(--muted); text-decoration: line-through; }
+  .pfoot { margin-top: auto; padding-top: 10px; }
+  .btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-d); }
+  .btn-wa { background: var(--wa); color: #fff; }
+  .btn-ghost { background: #e2e8f0; color: var(--ink); }
+  .btn-full { width: 100%; }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--primary); border-radius: 10px; overflow: hidden; }
+  .qty-row button { width: 34px; height: 34px; border: none; background: var(--accent); color: var(--primary-d); font-size: 16px; font-weight: 800; cursor: pointer; }
+  .qty-row span { font-weight: 700; font-size: 14px; }
+  .float-cart { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 520px; background: #0f172a; color: #fff; border-radius: 16px; padding: 12px 16px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 12px 30px rgba(0,0,0,0.3); z-index: 35; cursor: pointer; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 50; align-items: flex-end; justify-content: center; }
+  @media(min-width:640px) { .modal-bg { align-items: center; padding: 16px; } }
+  .modal-card { background: #fff; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px; }
+  @media(min-width:640px) { .modal-card { border-radius: 20px; } }
+  .m-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .close-x { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 999px; font-size: 18px; cursor: pointer; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 9px 0 4px; }
+  input[type=text], input[type=tel], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .pay-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .pay-card { border: 2px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; text-align: center; }
+  .pay-card.selected { border-color: var(--primary); background: var(--accent); }
+  .summary-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 12px 0; font-size: 13px; }
+  .sum-row { display: flex; justify-content: space-between; margin: 4px 0; }
+  .err-box { display: none; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 10px; }
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); background: #fff; border-radius: 16px; border: 1px solid var(--border); }
+  .footer-link { text-align: center; margin-top: 22px; font-size: 12px; color: var(--muted); }
+  .footer-link a { color: var(--muted); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="top-row">
+      <div class="brand">
+        <h1 id="shopName">Meera Medicose</h1>
+        <p id="shopTagline">30-Min Local Delivery &amp; Genuine Medicines</p>
+      </div>
+      <div class="top-btns">
+        <button class="chip-btn" type="button" onclick="openTrackModal()" data-i18n="trackBtn">Track Order</button>
+        <button class="chip-btn" id="langBtn" type="button" onclick="toggleLang()">English</button>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search medicines, salt, baby care, wellness..." oninput="renderCatalog()">
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="rx-banner" id="rxBanner">
+    <div>
+      <h2 data-i18n="rxHead">Have a Doctor's Prescription (Parchi)?</h2>
+      <p data-i18n="rxSub">Upload photo directly &mdash; our pharmacist will pack &amp; confirm bill on WhatsApp</p>
+    </div>
+    <button class="btn btn-primary" type="button" onclick="openCheckout(true)" data-i18n="rxBtn">Upload Parchi</button>
+  </div>
+
+  <div class="cats" id="catBar"></div>
+  <div class="grid" id="productGrid"></div>
+  <div class="footer-link"><a href="/cp">Meera Medicose Staff Control Panel</a></div>
+</div>
+
+<div class="float-cart" id="floatCart" onclick="openCheckout(false)">
+  <div>
+    <div style="font-size:12px;opacity:.85;" id="cartCountTxt">0 items</div>
+    <div style="font-size:16px;font-weight:800;" id="cartTotalTxt">₹0.00</div>
+  </div>
+  <div class="btn btn-primary" data-i18n="checkoutBtn">Checkout &rarr;</div>
+</div>
+
+<!-- PRODUCT DETAIL MODAL -->
+<div class="modal-bg" id="detailModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-card">
+    <div class="m-hdr">
+      <strong id="dTitle">Product Details</strong>
+      <button class="close-x" onclick="document.getElementById('detailModal').style.display='none'">&times;</button>
+    </div>
+    <div id="dBody"></div>
+  </div>
+</div>
+
+<!-- CHECKOUT / ORDER MODAL -->
+<div class="modal-bg" id="checkoutModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-card">
+    <div class="m-hdr">
+      <strong data-i18n="orderTitle">Complete Your Order</strong>
+      <button class="close-x" onclick="document.getElementById('checkoutModal').style.display='none'">&times;</button>
+    </div>
+    <div id="chkErr" class="err-box"></div>
+
+    <div id="chkCartList"></div>
+
+    <div id="chkRxBox" style="margin:10px 0;padding:12px;border:1.5px dashed #0f766e;border-radius:12px;background:#f8fafc;">
+      <label for="rxFile" style="margin:0 0 6px;color:#0f766e;" data-i18n="rxUploadLbl">Upload Prescription Photo (Optional unless Rx item in cart)</label>
+      <input type="file" id="rxFile" accept="image/*" capture="environment">
+      <div id="rxPreviewInfo" style="font-size:11px;color:#64748b;margin-top:4px;"></div>
+    </div>
+
+    <form id="checkoutForm">
+      <label data-i18n="nameLbl">Your Name *</label>
+      <input type="text" id="cName" required>
+
+      <label data-i18n="phoneLbl">WhatsApp / Mobile Number *</label>
+      <input type="tel" id="cPhone" required>
+
+      <label data-i18n="addrLbl">Full Delivery Address *</label>
+      <textarea id="cAddr" rows="2" required></textarea>
+
+      <label data-i18n="notesLbl">Medicine Names / Delivery Notes</label>
+      <textarea id="cNotes" rows="2"></textarea>
+
+      <label data-i18n="payModeLbl">Payment Method</label>
+      <div class="pay-opt" id="payOptions">
+        <div class="pay-card selected" id="optUpi" onclick="selectPay('upi')">
+          <div style="font-weight:800;color:#0f766e;">UPI Instant Pay</div>
+          <div style="font-size:11px;color:#64748b;">GPay / PhonePe / Paytm QR</div>
+        </div>
+        <div class="pay-card" id="optCod" onclick="selectPay('cod')">
+          <div style="font-weight:800;">Cash on Delivery</div>
+          <div style="font-size:11px;color:#64748b;">Pay at doorstep</div>
+        </div>
+      </div>
+
+      <div class="summary-box" id="chkSummary"></div>
+      <button class="btn btn-primary btn-full" id="placeOrderBtn" type="submit" style="padding:13px;font-size:15px;" data-i18n="placeBtn">Place Order</button>
+    </form>
+
+    <div id="codSuccessBox" style="display:none;text-align:center;padding:16px 4px;">
+      <div style="font-size:40px;">&#9989;</div>
+      <h3 style="margin-top:6px;" data-i18n="ordPlaced">Order Placed Successfully!</h3>
+      <div id="codOrdId" style="font-family:monospace;font-weight:800;background:#ecfdf5;color:#0f766e;padding:6px 12px;border-radius:8px;display:inline-block;margin:8px 0;"></div>
+      <p style="font-size:13px;color:#475569;margin-bottom:12px;">Track your order anytime using this Order ID.</p>
+      <a class="btn btn-wa btn-full" id="codWaBtn" target="_blank" rel="noopener">Confirm on WhatsApp</a>
+      <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="location.reload()">Back to Shop</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER TRACKING & PAID RECEIPT MODAL -->
+<div class="modal-bg" id="trackModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-card">
+    <div class="m-hdr">
+      <strong id="trackModalTitle" data-i18n="trackBtn">Track Your Order</strong>
+      <button class="close-x" onclick="document.getElementById('trackModal').style.display='none'">&times;</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="trackInput" placeholder="Enter Order ID (e.g. ORD-...)">
+      <button class="btn btn-primary" type="button" onclick="doTrack()">Check</button>
+    </div>
+    <div id="trackResult" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    trackBtn: "Track Order", rxHead: "Have a Doctor's Prescription (Parchi)?",
+    rxSub: "Upload photo directly — our pharmacist will pack & confirm bill on WhatsApp",
+    rxBtn: "Upload Parchi", checkoutBtn: "Checkout →", orderTitle: "Complete Your Order",
+    rxUploadLbl: "Upload Prescription Photo (Required for Rx items)",
+    nameLbl: "Your Name *", phoneLbl: "WhatsApp / Mobile Number *", addrLbl: "Full Delivery Address *",
+    notesLbl: "Medicine Names / Delivery Notes", payModeLbl: "Payment Method",
+    placeBtn: "Place Order", ordPlaced: "Order Placed Successfully!",
+    searchPh: "Search medicines, salt, baby care, wellness..."
+  },
+  hi: {
+    trackBtn: "ऑर्डर ट्रैक करें", rxHead: "डॉक्टर की पर्ची (Prescription) है?",
+    rxSub: "सीधे फोटो अपलोड करें — फार्मासिस्ट पैक करके WhatsApp पर बिल भेज देंगे",
+    rxBtn: "पर्ची अपलोड करें", checkoutBtn: "ऑर्डर करें →", orderTitle: "अपना ऑर्डर पूरा करें",
+    rxUploadLbl: "पर्ची की फोटो अपलोड करें (Rx दवाई के लिए ज़रूरी)",
+    nameLbl: "आपका नाम *", phoneLbl: "व्हाट्सएप / मोबाइल नंबर *", addrLbl: "पूरा डिलीवरी पता *",
+    notesLbl: "दवाई का नाम या नोट", payModeLbl: "पेमेंट का तरीका चुनें",
+    placeBtn: "ऑर्डर कन्फर्म करें", ordPlaced: "ऑर्डर कन्फर्म हो गया!",
+    searchPh: "दवाई, साल्ट, बेबी केयर या हेल्थ प्रोडक्ट खोजें..."
+  }
+};
+
+let lang = "hi";
+let info = null;
+let catalog = [];
+let activeCat = "All";
+let cart = {};
+let payMethod = "upi";
+let rxBlob = null;
+
+function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function toggleLang() { lang = lang === "hi" ? "en" : "hi"; applyLang(); }
+
+function applyLang() {
+  const d = I18N[lang] || I18N.en;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (d[k]) el.textContent = d[k];
+  });
+  document.getElementById("searchInput").placeholder = d.searchPh;
+  document.getElementById("langBtn").textContent = lang === "hi" ? "English" : "हिंदी";
+}
+
+function renderCats() {
+  const cats = ["All", ...Array.from(new Set(catalog.map(m => m.category || "Medicines")))];
+  document.getElementById("catBar").innerHTML = cats.map(c =>
+    `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${esc(c)}')">${esc(c)}</button>`
+  ).join("");
+}
+function setCat(c) { activeCat = c; renderCats(); renderCatalog(); }
+
+function renderCatalog() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const list = catalog.filter(m => {
+    const catOk = activeCat === "All" || (m.category || "Medicines") === activeCat;
+    const qOk = !q || m.name.toLowerCase().includes(q) || (m.composition || "").toLowerCase().includes(q) || (m.manufacturer || "").toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+  const grid = document.getElementById("productGrid");
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No products listed yet. Upload your prescription above to order any medicine!</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(m => {
+    const qty = cart[m.id] || 0;
+    const sale = Number(m.sale_price || m.mrp || 0);
+    const mrp = Number(m.mrp || sale);
+    const off = mrp > sale ? Math.round(((mrp - sale) / mrp) * 100) : 0;
+    const imgHtml = m.image_file
+      ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" alt="${esc(m.name)}">`
+      : `<div class="p-icon">&#128138;</div>`;
+    const btnHtml = qty > 0
+      ? `<div class="qty-row"><button onclick="chgQty('${esc(m.id)}',-1)">-</button><span>${qty}</span><button onclick="chgQty('${esc(m.id)}',1)">+</button></div>`
+      : `<button class="btn btn-primary btn-full" onclick="chgQty('${esc(m.id)}',1)">+ Add</button>`;
+    return `<div class="pcard">
+      <div class="pimg-wrap" onclick="openDetail('${esc(m.id)}')">
+        ${imgHtml}
+        <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}">${m.requires_rx ? "Rx" : "OTC"}</span>
+        ${off > 0 ? `<span class="off-tag">${off}% OFF</span>` : ""}
+      </div>
+      <div class="pbody">
+        <div class="pname" onclick="openDetail('${esc(m.id)}')">${esc(m.name)}</div>
+        <div class="psub">${esc(m.pack_size || m.composition || m.category)}</div>
+        <div class="pprice">
+          <span class="sale">₹${sale.toFixed(0)}</span>
+          ${mrp > sale ? `<span class="mrp">₹${mrp.toFixed(0)}</span>` : ""}
+        </div>
+        <div class="pfoot">${btnHtml}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function chgQty(id, delta) {
+  const next = (cart[id] || 0) + delta;
+  if (next <= 0) delete cart[id];
+  else cart[id] = next;
+  renderCatalog();
+  updateCartBar();
+}
+
+function calcTotals() {
+  let count = 0, subtotal = 0, needsRx = false;
+  Object.keys(cart).forEach(id => {
+    const m = catalog.find(x => x.id === id);
+    if (!m) return;
+    const sale = Number(m.sale_price || m.mrp || 0);
+    count += cart[id];
+    subtotal += sale * cart[id];
+    if (m.requires_rx) needsRx = true;
+  });
+  let delFee = 0;
+  if (subtotal > 0 && info && info.delivery_fee > 0) {
+    if (!info.free_delivery_above || subtotal < info.free_delivery_above) delFee = info.delivery_fee;
+  }
+  return { count, subtotal, delFee, total: subtotal + delFee, needsRx };
+}
+
+function updateCartBar() {
+  const t = calcTotals();
+  const bar = document.getElementById("floatCart");
+  if (t.count > 0) {
+    bar.style.display = "flex";
+    document.getElementById("cartCountTxt").textContent = `${t.count} item${t.count > 1 ? "s" : ""} in cart`;
+    document.getElementById("cartTotalTxt").textContent = "₹" + t.total.toFixed(2);
+  } else bar.style.display = "none";
+}
+
+function openDetail(id) {
+  const m = catalog.find(x => x.id === id);
+  if (!m) return;
+  const sale = Number(m.sale_price || m.mrp || 0);
+  const mrp = Number(m.mrp || sale);
+  const imgHtml = m.image_file ? `<img src="/api/public/product-img/${encodeURIComponent(m.image_file)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:#f8fafc;margin-bottom:12px;">` : "";
+  document.getElementById("dTitle").textContent = m.name;
+  document.getElementById("dBody").innerHTML = `
+    ${imgHtml}
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <span class="rx-tag ${m.requires_rx ? "rx" : "otc"}" style="position:static;">${m.requires_rx ? "Prescription (Rx) Required" : "No Prescription Needed (OTC)"}</span>
+      <span class="rx-tag" style="position:static;background:#e2e8f0;color:#334155;">${esc(m.category || "Medicines")}</span>
+    </div>
+    <div style="font-size:22px;font-weight:800;margin:6px 0;">₹${sale.toFixed(2)} ${mrp > sale ? `<span class="mrp" style="font-size:14px;">₹${mrp.toFixed(2)}</span>` : ""}</div>
+    ${m.pack_size ? `<div style="font-size:13px;margin:4px 0;"><strong>Pack:</strong> ${esc(m.pack_size)}</div>` : ""}
+    ${m.composition ? `<div style="font-size:13px;margin:4px 0;"><strong>Salt / Composition:</strong> ${esc(m.composition)}</div>` : ""}
+    ${m.manufacturer ? `<div style="font-size:13px;margin:4px 0;"><strong>Manufacturer:</strong> ${esc(m.manufacturer)}</div>` : ""}
+    ${m.description ? `<p style="font-size:13px;color:#475569;margin-top:8px;line-height:1.5;">${esc(m.description)}</p>` : ""}
+    <button class="btn btn-primary btn-full" style="margin-top:16px;padding:12px;" onclick="chgQty('${esc(m.id)}',1);document.getElementById('detailModal').style.display='none';">Add to Cart</button>
+  `;
+  document.getElementById("detailModal").style.display = "flex";
+}
+
+function selectPay(mode) {
+  payMethod = mode;
+  document.getElementById("optUpi").classList.toggle("selected", mode === "upi");
+  document.getElementById("optCod").classList.toggle("selected", mode === "cod");
+}
+
+function openCheckout(focusRx) {
+  document.getElementById("chkErr").style.display = "none";
+  document.getElementById("checkoutForm").style.display = "block";
+  document.getElementById("chkRxBox").style.display = "block";
+  document.getElementById("codSuccessBox").style.display = "none";
+  const t = calcTotals();
+
+  const itemsHtml = Object.keys(cart).map(id => {
+    const m = catalog.find(x => x.id === id);
+    if (!m) return "";
+    const sale = Number(m.sale_price || m.mrp || 0);
+    return `<div class="sum-row"><span>${esc(m.name)} x${cart[id]}</span><strong>₹${(sale * cart[id]).toFixed(2)}</strong></div>`;
+  }).join("");
+  document.getElementById("chkCartList").innerHTML = itemsHtml ? `<div class="summary-box">${itemsHtml}</div>` : "";
+
+  const canUpi = info && info.upi_enabled && t.total > 0;
+  document.getElementById("optUpi").style.display = canUpi ? "block" : "none";
+  document.getElementById("optCod").style.display = (!info || info.cod_enabled || !canUpi) ? "block" : "none";
+  selectPay(canUpi ? "upi" : "cod");
+
+  document.getElementById("chkSummary").innerHTML = t.total > 0
+    ? `<div class="sum-row"><span>Subtotal</span><span>₹${t.subtotal.toFixed(2)}</span></div>
+       <div class="sum-row"><span>Delivery</span><span>${t.delFee > 0 ? "₹" + t.delFee.toFixed(2) : "FREE"}</span></div>
+       <div class="sum-row" style="font-weight:800;font-size:15px;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;"><span>Total Payable</span><span>₹${t.total.toFixed(2)}</span></div>`
+    : `<div style="color:#475569;">Prescription order: Pharmacist will check parchi and send exact bill &amp; UPI link on WhatsApp.</div>`;
+
+  document.getElementById("checkoutModal").style.display = "flex";
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = reject;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const maxD = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxD || h > maxD) {
+          if (w > h) { h = Math.round(h * maxD / w); w = maxD; }
+          else { w = Math.round(w * maxD / h); h = maxD; }
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        c.toBlob(b => resolve(b), "image/jpeg", 0.72);
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+document.getElementById("rxFile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    rxBlob = await compressImage(f);
+    document.getElementById("rxPreviewInfo").textContent = `Ready (${Math.round(rxBlob.size / 1024)} KB compressed)`;
+  } catch (err) { rxBlob = f; }
+});
+
+document.getElementById("checkoutForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const errEl = document.getElementById("chkErr");
+  errEl.style.display = "none";
+  const t = calcTotals();
+  if (t.needsRx && !rxBlob) {
+    errEl.textContent = "Your cart has an Rx medicine. Please upload the doctor's prescription photo.";
+    errEl.style.display = "block";
+    return;
+  }
+  const btn = document.getElementById("placeOrderBtn");
+  btn.disabled = true; btn.textContent = "Redirecting...";
+
+  const items = Object.keys(cart).map(id => ({ med_id: id, qty: cart[id] }));
+  const fd = new FormData();
+  fd.append("customer_name", document.getElementById("cName").value.trim());
+  fd.append("phone", document.getElementById("cPhone").value.trim());
+  fd.append("address", document.getElementById("cAddr").value.trim());
+  fd.append("notes", document.getElementById("cNotes").value.trim());
+  fd.append("payment_method", payMethod);
+  fd.append("items", JSON.stringify(items));
+  if (rxBlob) fd.append("prescription", rxBlob, "rx.jpg");
+
+  try {
+    const res = await fetch("/api/public/order", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Order failed");
+
+    if (data.pay_url) {
+      window.location.href = data.pay_url;
+      return;
+    }
+
+    document.getElementById("checkoutForm").style.display = "none";
+    document.getElementById("chkRxBox").style.display = "none";
+    document.getElementById("codSuccessBox").style.display = "block";
+    document.getElementById("codOrdId").textContent = data.order.id;
+    const wa = (info && info.whatsapp_number || "").replace(/\D/g, "");
+    const waBtn = document.getElementById("codWaBtn");
+    if (wa) {
+      const msg = `Namaste ${info.shop_name || "Meera Medicose"}, maine order place kiya hai. Order ID: ${data.order.id}`;
+      waBtn.href = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+      waBtn.style.display = "flex";
+    } else waBtn.style.display = "none";
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = "block";
+    btn.disabled = false; btn.textContent = I18N[lang].placeBtn;
+  }
+});
+
+function openTrackModal() {
+  document.getElementById("trackResult").innerHTML = "";
+  document.getElementById("trackModal").style.display = "flex";
+}
+
+async function doTrack(prefillId = "") {
+  const id = (prefillId || document.getElementById("trackInput").value).trim();
+  if (prefillId) document.getElementById("trackInput").value = prefillId;
+  const box = document.getElementById("trackResult");
+  if (!id) return;
+  box.innerHTML = "Checking...";
+  try {
+    const res = await fetch("/api/public/order/track?id=" + encodeURIComponent(id));
+    const o = await res.json();
+    if (!res.ok) throw new Error(o.error || "Order not found");
+    const paidBanner = o.payment_status === "paid"
+      ? `<div style="background:#dcfce7;color:#166534;padding:10px 12px;border-radius:10px;font-weight:700;margin-bottom:10px;text-align:center;">&#9989; Payment Verified &amp; Order Confirmed!</div>`
+      : "";
+    const payLink = (o.payment_id && (o.payment_status === "unpaid" || o.payment_status === "submitted"))
+      ? `<a class="btn btn-primary btn-full" style="margin-top:10px;" href="/pay/${encodeURIComponent(o.payment_id)}">Complete UPI Payment</a>`
+      : "";
+    box.innerHTML = `${paidBanner}<div class="summary-box">
+      <div class="sum-row"><span>Order ID</span><strong>${esc(o.id)}</strong></div>
+      <div class="sum-row"><span>Customer</span><strong>${esc(o.customer_name)}</strong></div>
+      <div class="sum-row"><span>Order Status</span><strong style="color:#0f766e;text-transform:uppercase;">${esc(o.status.replace(/_/g," "))}</strong></div>
+      <div class="sum-row"><span>Payment</span><strong>${esc((o.payment_method || "cod").toUpperCase())} (${esc(o.payment_status || "cod")})</strong></div>
+      ${o.utr ? `<div class="sum-row"><span>UTR</span><strong>${esc(o.utr)}</strong></div>` : ""}
+      <div class="sum-row"><span>Total Bill</span><strong>₹${Number(o.bill_amount || 0).toFixed(2)}</strong></div>
+      ${payLink}
+    </div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="err-box" style="display:block;">${esc(e.message)}</div>`;
+  }
+}
+
+async function init() {
+  try {
+    const res = await fetch("/api/public/info");
+    info = await res.json();
+    lang = info.default_lang || "hi";
+    document.title = (info.shop_name || "Meera Medicose") + " — Online Pharmacy";
+    document.getElementById("shopName").textContent = info.shop_name || "Meera Medicose";
+    document.getElementById("shopTagline").textContent = info.tagline || "";
+    if (!info.prescription_enabled) document.getElementById("rxBanner").style.display = "none";
+    catalog = info.catalog || [];
+    applyLang();
+    renderCats();
+    renderCatalog();
+
+    // Handle seamless post-payment redirect (?order_paid=ORD-...)
+    const params = new URLSearchParams(window.location.search);
+    const paidOrd = params.get("order_paid");
+    if (paidOrd) {
+      document.getElementById("trackModal").style.display = "flex";
+      doTrack(paidOrd);
+      window.history.replaceState({}, "", "/");
+    }
+  } catch (e) {}
+}
+init();
+</script>
+</body>
+</html>
