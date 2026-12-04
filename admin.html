@@ -3,92 +3,112 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Meera Medicose — Control Panel</title>
+<title>Meera Medicose — Command Center &amp; MeeraPay</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
   :root {
-    --side-bg: #0b1324; --side-hover: #17233b; --side-active: #0f766e;
-    --page: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
-    --border: #e2e8f0; --primary: #0f766e; --primary-d: #115e59;
-    --danger: #dc2626; --warn: #d97706; --wa: #16a34a;
-    --shadow: 0 4px 16px rgba(15,23,42,0.05);
+    --bg: #f4f7fa; --surface: #ffffff; --surface-2: #f8fafc;
+    --ink: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --brand: #0f766e; --brand-2: #059669; --brand-soft: #ecfdf5;
+    --blue: #2563eb; --amber: #d97706; --red: #dc2626; --wa: #16a34a;
+    --radius: 18px; --shadow: 0 4px 20px rgba(15,23,42,0.05);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
 
   /* LOGIN */
-  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top, #132c47 0%, #070d19 65%); padding: 16px; }
-  .login-card { background: #fff; border-radius: 24px; padding: 30px 26px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
-  .login-ico { width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
-  .pin-input { width: 100%; padding: 13px; font-size: 22px; text-align: center; letter-spacing: 8px; border: 2px solid var(--border); border-radius: 14px; margin: 16px 0 12px; outline: none; }
-  .pin-input:focus { border-color: var(--primary); }
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #064e3b 0%, #0f172a 70%); padding: 16px; }
+  .login-card { background: #fff; border-radius: 26px; padding: 32px 26px; width: 100%; max-width: 370px; text-align: center; box-shadow: 0 28px 70px rgba(0,0,0,0.4); }
+  .login-ico { width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #059669, #0f766e); color: #fff; font-size: 25px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; box-shadow: 0 10px 24px rgba(5,150,105,0.3); }
+  .pin-input { width: 100%; padding: 14px; font-size: 22px; text-align: center; letter-spacing: 8px; border: 2px solid var(--border); border-radius: 14px; margin: 16px 0 12px; outline: none; }
+  .pin-input:focus { border-color: var(--brand); }
 
-  /* APP SHELL: PERSISTENT DESKTOP SIDEBAR + MOBILE DRAWER */
+  /* LIGHT RAIL + MODERN SHELL */
   .shell { display: flex; min-height: 100vh; }
-  .side-bg { display: none; position: fixed; inset: 0; background: rgba(7,13,25,0.6); z-index: 45; backdrop-filter: blur(2px); }
+  .side-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 45; backdrop-filter: blur(3px); }
   .side-bg.open { display: block; }
-  .sidebar { width: 256px; background: var(--side-bg); color: #e2e8f0; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transform: translateX(-100%); transition: transform .22s ease; }
+  .sidebar { width: 252px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transform: translateX(-100%); transition: transform .22s cubic-bezier(.4,0,.2,1); }
   .sidebar.open { transform: translateX(0); }
-  @media(min-width:920px) {
+  @media(min-width:940px) {
     .sidebar { transform: translateX(0); }
-    .main-area { margin-left: 256px; }
+    .main-area { margin-left: 252px; }
     .mobile-only { display: none !important; }
     .cp-dock { display: none !important; }
   }
-  .side-hdr { padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .side-hdr { padding: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .side-brand { display: flex; align-items: center; gap: 10px; }
-  .brand-sq { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .brand-sq { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #059669, #0f766e); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; box-shadow: 0 6px 14px rgba(15,118,110,0.22); }
   .side-nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
-  .nav-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b; padding: 10px 10px 5px; }
-  .nav-btn { width: 100%; border: none; background: transparent; color: #cbd5e1; padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; text-decoration: none; margin-bottom: 3px; transition: all .15s; }
+  .nav-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.75px; color: #94a3b8; padding: 12px 12px 6px; }
+  .nav-btn { width: 100%; border: none; background: transparent; color: #334155; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; text-decoration: none; margin-bottom: 3px; transition: all .15s; }
   .nav-btn .nl { display: flex; align-items: center; gap: 10px; }
-  .nav-btn i { width: 18px; text-align: center; font-size: 14px; }
-  .nav-btn:hover { background: var(--side-hover); color: #fff; }
-  .nav-btn.active { background: var(--side-active); color: #fff; box-shadow: 0 4px 12px rgba(15,118,110,0.35); }
-  .nav-cnt { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #fff; }
-  .nav-cnt.warn { background: #d97706; }
-  .side-foot { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: grid; gap: 8px; }
-  .vault-pill { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(20,184,166,0.14); color: #5eead4; text-align: center; }
+  .nav-btn i { width: 18px; text-align: center; font-size: 14px; color: #64748b; }
+  .nav-btn:hover { background: #f1f5f9; color: var(--ink); }
+  .nav-btn.active { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+  .nav-btn.active i { color: var(--brand); }
+  .nav-cnt { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .nav-btn.active .nav-cnt { background: var(--brand); color: #fff; }
+  .nav-cnt.warn { background: #fef3c7; color: #b45309; }
+  .side-foot { padding: 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; background: var(--surface-2); }
+  .vault-pill { font-size: 11px; font-weight: 700; padding: 7px 10px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); text-align: center; border: 1px solid #a7f3d0; }
 
-  /* MAIN AREA & TOPBAR */
-  .main-area { flex: 1; min-width: 0; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-  .topbar { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  /* TOPBAR & WORKSPACE */
+  .main-area { flex: 1; min-width: 0; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .topbar { position: sticky; top: 0; z-index: 30; background: rgba(244,247,250,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); padding: 11px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .tb-left { display: flex; align-items: center; gap: 10px; }
-  .tb-title { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .tb-title { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: -0.2px; }
   .tb-right { display: flex; gap: 8px; align-items: center; }
-  .content { max-width: 1160px; margin: 0 auto; padding: 16px; }
+  .status-pill { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .status-pill.open { color: #059669; border-color: #a7f3d0; background: #ecfdf5; }
+  .status-pill.closed { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+  .content { max-width: 1180px; margin: 0 auto; padding: 16px; }
 
-  /* KPI CARDS */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; }
-  .st-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+  /* BENTO OVERVIEW */
+  .bento-hero { background: linear-gradient(135deg, #064e3b 0%, #0f766e 55%, #059669 100%); color: #fff; border-radius: 22px; padding: 20px; margin-bottom: 16px; box-shadow: 0 14px 34px rgba(15,118,110,0.22); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+  .hero-metrics { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 10px; }
+  .hm-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; opacity: .78; font-weight: 700; }
+  .hm-val { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .hm-sub { font-size: 11px; opacity: .82; }
+  .bento-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .bento-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; cursor: pointer; transition: transform .15s, border-color .15s; }
+  .bento-tile:hover { transform: translateY(-2px); border-color: #99f6e4; }
+  .st-ico { width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
   .st-ico.teal { background: #ecfdf5; color: #0f766e; }
   .st-ico.amber { background: #fef3c7; color: #d97706; }
   .st-ico.red { background: #fee2e2; color: #dc2626; }
   .st-ico.blue { background: #eff6ff; color: #2563eb; }
-  .stat-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .stat-val { font-size: 23px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  /* SEGMENTED SUB-TABS (MEERAPAY GATEWAY) */
+  .seg-bar { display: inline-flex; flex-wrap: wrap; gap: 6px; background: #e2e8f0; padding: 4px; border-radius: 13px; margin-bottom: 16px; }
+  .seg-btn { border: none; background: transparent; color: #475569; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all .15s; }
+  .seg-btn.active { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
 
   /* PANELS & CARDS */
   .panel { display: none; animation: fadeIn .16s ease; }
   .panel.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   .split-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media(min-width:960px) { .split-2 { grid-template-columns: 1fr 1.25fr; align-items: start; } }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  @media(min-width:960px) { .split-2 { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
   .card-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
   .card-hdr strong { font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
   input, select, textarea { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; outline: none; }
-  input:focus, select:focus { border-color: var(--primary); }
+  input:focus, select:focus { border-color: var(--brand); }
   label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-  .btn { border: none; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: transform .1s; }
+
+  .btn { border: none; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: transform .1s, opacity .15s; }
   .btn:active { transform: scale(0.97); }
-  .btn-primary { background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; }
+  .btn-primary { background: linear-gradient(135deg, #059669, #0f766e); color: #fff; }
+  .btn-light { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
   .btn-wa { background: var(--wa); color: #fff; }
   .btn-ghost { background: #e2e8f0; color: var(--ink); }
-  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-danger { background: #fee2e2; color: var(--red); }
   .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -107,23 +127,27 @@
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: .2s; }
   .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
-  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider { background: var(--brand-2); }
   .switch input:checked + .slider:before { transform: translateX(20px); }
 
   .code-line { display: flex; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 12px; }
-  .log-box { background: #0b1324; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; padding: 14px; border-radius: 12px; min-height: 150px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-  .qr-standee { max-width: 360px; margin: 0 auto; border: 2px solid var(--primary); border-radius: 20px; padding: 24px; text-align: center; background: #fff; }
+  .log-box { background: #0f172a; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; padding: 14px; border-radius: 12px; min-height: 150px; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .pay-link-result { display: none; margin-top: 12px; padding: 12px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .feed-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .feed-item:last-child { border-bottom: none; }
+  .qr-standee { max-width: 360px; margin: 0 auto; border: 2px solid var(--brand); border-radius: 20px; padding: 24px; text-align: center; background: #fff; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.8); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
   .modal img { max-width: 95vw; max-height: 88vh; border-radius: 12px; background: #fff; }
-  .toast { position: fixed; bottom: 84px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 11px; font-size: 13px; font-weight: 600; display: none; z-index: 70; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+  .toast { position: fixed; bottom: 86px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 11px; font-size: 13px; font-weight: 600; display: none; z-index: 70; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
 
   /* MOBILE BOTTOM DOCK */
-  .cp-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: rgba(255,255,255,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; box-shadow: 0 -4px 20px rgba(15,23,42,0.08); }
-  .cp-dock button { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
+  .cp-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: rgba(255,255,255,0.96); backdrop-filter: blur(14px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; box-shadow: 0 -4px 20px rgba(15,23,42,0.08); }
+  .cp-dock button { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 2px; border-radius: 11px; font-size: 10px; font-weight: 700; cursor: pointer; }
   .cp-dock button i { font-size: 17px; }
-  .cp-dock button.active { color: var(--primary); background: #ecfdf5; }
+  .cp-dock button.active { color: var(--brand); background: var(--brand-soft); }
+  .cp-dock button.dock-pay { background: linear-gradient(135deg, #059669, #0f766e); color: #fff; transform: translateY(-4px); box-shadow: 0 6px 16px rgba(5,150,105,0.32); }
 
-  @media print { .sidebar, .topbar, .stats, .cp-dock, .no-print { display: none !important; } .main-area { margin-left: 0 !important; } body { background: #fff; } }
+  @media print { .sidebar, .topbar, .cp-dock, .no-print { display: none !important; } .main-area { margin-left: 0 !important; } body { background: #fff; } }
 </style>
 </head>
 <body>
@@ -131,11 +155,11 @@
 <div id="loginView" class="login-wrap">
   <div class="login-card">
     <div class="login-ico"><i class="fa-solid fa-shield-halved"></i></div>
-    <h1 style="font-size:21px;font-weight:800;">Meera Medicose CP</h1>
-    <p style="font-size:13px;color:#64748b;margin-top:4px;">Enter Admin PIN to unlock AES-256 Vault</p>
+    <h1 style="font-size:22px;font-weight:800;">Meera Medicose CP</h1>
+    <p style="font-size:13px;color:#64748b;margin-top:4px;">Unified Pharmacy &amp; MeeraPay Gateway</p>
     <input type="password" id="pinInput" class="pin-input" placeholder="••••" inputmode="numeric">
     <div id="loginErr" style="color:#dc2626;font-size:12px;margin-bottom:10px;display:none;"></div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;" onclick="doLogin()"><i class="fa-solid fa-unlock-keyhole"></i> Unlock Control Panel</button>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;" onclick="doLogin()"><i class="fa-solid fa-unlock-keyhole"></i> Unlock Command Center</button>
   </div>
 </div>
 
@@ -147,17 +171,18 @@
         <div class="side-brand">
           <div class="brand-sq"><i class="fa-solid fa-mortar-pestle"></i></div>
           <div>
-            <div style="font-size:15px;font-weight:800;color:#fff;" id="hdrShopName">Meera Medicose</div>
-            <div style="font-size:11px;color:#94a3b8;">Medico v4.5 CP</div>
+            <div style="font-size:15px;font-weight:800;color:var(--ink);" id="hdrShopName">Meera Medicose</div>
+            <div style="font-size:11px;color:var(--muted);">Medico v5.0 &bull; MeeraPay</div>
           </div>
         </div>
-        <button class="btn btn-sm mobile-only" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="toggleSide(false)"><i class="fa-solid fa-xmark"></i></button>
+        <button class="btn btn-ghost btn-sm mobile-only" onclick="toggleSide(false)"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <nav class="side-nav">
-        <div class="nav-lbl">Pharmacy Operations</div>
-        <button class="nav-btn active" data-tab="orders" onclick="switchTab('orders','Live Orders')"><span class="nl"><i class="fa-solid fa-bag-shopping"></i> Live Orders</span><span class="nav-cnt" id="nbOrders">0</span></button>
-        <button class="nav-btn" data-tab="payments" onclick="switchTab('payments','UPI & SMS Auto-Verify')"><span class="nl"><i class="fa-solid fa-qrcode"></i> UPI &amp; SMS Verify</span><span class="nav-cnt warn" id="nbPays">0</span></button>
+        <div class="nav-lbl">Command Center</div>
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview','Command Overview')"><span class="nl"><i class="fa-solid fa-grid-2 fa-table-columns"></i> Overview</span></button>
+        <button class="nav-btn" data-tab="orders" onclick="switchTab('orders','Live Orders')"><span class="nl"><i class="fa-solid fa-bag-shopping"></i> Live Orders</span><span class="nav-cnt" id="nbOrders">0</span></button>
+        <button class="nav-btn" data-tab="payments" onclick="switchTab('payments','MeeraPay UPI Gateway')"><span class="nl"><i class="fa-solid fa-indian-rupee-sign"></i> MeeraPay Gateway</span><span class="nav-cnt warn" id="nbPays">0</span></button>
         <button class="nav-btn" data-tab="meds" onclick="switchTab('meds','Products & Expiry')"><span class="nl"><i class="fa-solid fa-pills"></i> Products &amp; Stock</span><span class="nav-cnt" id="nbMeds">0</span></button>
         <button class="nav-btn" data-tab="refills" onclick="switchTab('refills','30-Day Refills')"><span class="nl"><i class="fa-solid fa-calendar-check"></i> 30-Day Refills</span><span class="nav-cnt warn" id="nbRefills">0</span></button>
 
@@ -166,9 +191,9 @@
         <button class="nav-btn" data-tab="deploy" onclick="switchTab('deploy','GitHub Auto-Deploy')"><span class="nl"><i class="fa-brands fa-github"></i> GitHub Auto-Deploy</span></button>
         <button class="nav-btn" data-tab="settings" onclick="switchTab('settings','Settings & Vault')"><span class="nl"><i class="fa-solid fa-gear"></i> Settings &amp; Vault</span></button>
 
-        <div class="nav-lbl">Quick Portals</div>
-        <a class="nav-btn" href="/pay-panel"><span class="nl"><i class="fa-solid fa-building-columns" style="color:#34d399;"></i> MeeraPay Gateway</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
-        <a class="nav-btn" href="/" target="_blank"><span class="nl"><i class="fa-solid fa-store" style="color:#60a5fa;"></i> Customer Storefront</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
+        <div class="nav-lbl">External Views</div>
+        <a class="nav-btn" href="/" target="_blank"><span class="nl"><i class="fa-solid fa-store" style="color:#059669;"></i> Customer Storefront</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
+        <a class="nav-btn" href="/pay-panel" target="_blank"><span class="nl"><i class="fa-solid fa-building-columns" style="color:#2563eb;"></i> Standalone Pay Panel</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;opacity:.6;"></i></a>
       </nav>
 
       <div class="side-foot">
@@ -181,25 +206,87 @@
       <div class="topbar">
         <div class="tb-left">
           <button class="btn btn-ghost btn-sm mobile-only" onclick="toggleSide(true)"><i class="fa-solid fa-bars"></i></button>
-          <div class="tb-title" id="pageTitle">Live Orders</div>
+          <div class="tb-title" id="pageTitle">Command Overview</div>
         </div>
         <div class="tb-right">
-          <a class="btn btn-wa btn-sm" href="/pay-panel"><i class="fa-solid fa-building-columns"></i> <span>Pay Panel</span></a>
-          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()"><i class="fa-solid fa-rotate"></i></button>
+          <button class="status-pill open" id="topStorePill" onclick="quickToggleStore()"><i class="fa-solid fa-circle" style="font-size:8px;"></i><span>Store Open</span></button>
+          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
         </div>
       </div>
 
       <div class="content">
-        <div class="stats">
-          <div class="stat-card"><div class="st-ico teal"><i class="fa-solid fa-bag-shopping"></i></div><div><div class="stat-val" id="stPending">0</div><div class="stat-lbl">Active Orders</div></div></div>
-          <div class="stat-card"><div class="st-ico amber"><i class="fa-solid fa-qrcode"></i></div><div><div class="stat-val" id="stPayments">0</div><div class="stat-lbl">UTR Pending</div></div></div>
-          <div class="stat-card"><div class="st-ico blue"><i class="fa-solid fa-calendar-check"></i></div><div><div class="stat-val" id="stRefills">0</div><div class="stat-lbl">Refills Due (&le;3d)</div></div></div>
-          <div class="stat-card"><div class="st-ico red"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="stat-val" id="stExpiry">0</div><div class="stat-lbl">Expiring (&le;60d)</div></div></div>
-          <div class="stat-card"><div class="st-ico teal"><i class="fa-solid fa-pills"></i></div><div><div class="stat-val" id="stMeds">0</div><div class="stat-lbl">Total Products</div></div></div>
+        <!-- OVERVIEW BENTO DASHBOARD -->
+        <div id="tab-overview" class="panel active">
+          <div class="bento-hero">
+            <div>
+              <div style="font-size:12px;font-weight:700;opacity:.85;"><i class="fa-solid fa-bolt"></i> MeeraPay Sovereign UPI &bull; 0% Fee Direct Bank Settlement</div>
+              <div class="hero-metrics">
+                <div>
+                  <div class="hm-lbl">Today Verified</div>
+                  <div class="hm-val" id="ovTodayAmt">₹0.00</div>
+                  <div class="hm-sub" id="ovTodayCnt">0 payments today</div>
+                </div>
+                <div>
+                  <div class="hm-lbl">This Month</div>
+                  <div class="hm-val" id="ovMonthAmt">₹0.00</div>
+                  <div class="hm-sub" id="ovMonthCnt">0 payments</div>
+                </div>
+                <div>
+                  <div class="hm-lbl">Auto-Verify Rate</div>
+                  <div class="hm-val" id="ovAutoRate">0%</div>
+                  <div class="hm-sub" id="ovAutoSub">0 auto / 0 total</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-light" onclick="switchTab('payments','MeeraPay UPI Gateway');switchPaySub('ledger')"><i class="fa-solid fa-link"></i> New UPI Link</button>
+              <button class="btn btn-light" onclick="switchTab('orders','Live Orders')"><i class="fa-solid fa-bag-shopping"></i> Orders</button>
+            </div>
+          </div>
+
+          <div class="bento-grid">
+            <div class="bento-tile" onclick="switchTab('orders','Live Orders')">
+              <div class="st-ico teal"><i class="fa-solid fa-bag-shopping"></i></div>
+              <div><div class="stat-val" id="stPending">0</div><div class="stat-lbl">Active Orders</div></div>
+            </div>
+            <div class="bento-tile" onclick="switchTab('payments','MeeraPay UPI Gateway');switchPaySub('ledger')">
+              <div class="st-ico amber"><i class="fa-solid fa-qrcode"></i></div>
+              <div><div class="stat-val" id="stPayments">0</div><div class="stat-lbl">Pending UPI / UTR</div></div>
+            </div>
+            <div class="bento-tile" onclick="switchTab('refills','30-Day Refills')">
+              <div class="st-ico blue"><i class="fa-solid fa-calendar-check"></i></div>
+              <div><div class="stat-val" id="stRefills">0</div><div class="stat-lbl">Refills Due (&le;3d)</div></div>
+            </div>
+            <div class="bento-tile" onclick="switchTab('meds','Products & Expiry')">
+              <div class="st-ico red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div><div class="stat-val" id="stExpiry">0</div><div class="stat-lbl">Expiring (&le;60d)</div></div>
+            </div>
+            <div class="bento-tile" onclick="switchTab('meds','Products & Expiry')">
+              <div class="st-ico teal"><i class="fa-solid fa-pills"></i></div>
+              <div><div class="stat-val" id="stMeds">0</div><div class="stat-lbl">Total Products</div></div>
+            </div>
+          </div>
+
+          <div class="split-2">
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-clock-rotate-left" style="color:#0f766e;"></i> Recent Orders</strong>
+                <button class="btn btn-ghost btn-sm" onclick="switchTab('orders','Live Orders')">View All</button>
+              </div>
+              <div id="ovOrdersFeed"></div>
+            </div>
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-bolt" style="color:#059669;"></i> Recent MeeraPay Activity</strong>
+                <button class="btn btn-ghost btn-sm" onclick="switchTab('payments','MeeraPay UPI Gateway')">Open Gateway</button>
+              </div>
+              <div id="ovPaysFeed"></div>
+            </div>
+          </div>
         </div>
 
         <!-- ORDERS -->
-        <div id="tab-orders" class="panel active">
+        <div id="tab-orders" class="panel">
           <div class="card">
             <div class="card-hdr">
               <strong><i class="fa-solid fa-bag-shopping" style="color:#0f766e;"></i> Incoming Orders &amp; Prescriptions</strong>
@@ -223,51 +310,137 @@
           </div>
         </div>
 
-        <!-- UPI PAYMENTS & SMS AUTO-VERIFY -->
+        <!-- FULL MEERAPAY PAYMENT GATEWAY (NATIVE INSIDE /cp) -->
         <div id="tab-payments" class="panel">
-          <div class="card">
-            <div class="card-hdr"><strong><i class="fa-solid fa-bolt" style="color:#d97706;"></i> Android SMS / Notification Auto-Verify Webhook</strong></div>
-            <div class="toggle-row" style="padding-top:0;">
-              <div><strong>Enable UPI SMS/Notification Auto-Verify Webhook</strong><div style="font-size:12px;color:#64748b;">Android forwarder app se UTR aate hi payment automatically verify ho jayega</div></div>
-              <label class="switch"><input type="checkbox" id="tgUpiAuto" onchange="saveToggles()"><span class="slider"></span></label>
-            </div>
-            <div class="toggle-row">
-              <div><strong>Zero-UTR Exact-Amount Auto-Match</strong><div style="font-size:12px;color:#64748b;">Unique-paise amount match hote hi customer turant redirect ho jayega</div></div>
-              <label class="switch"><input type="checkbox" id="tgUpiAmtMatch" onchange="saveToggles()"><span class="slider"></span></label>
-            </div>
-            <div style="margin:12px 0;">
-              <label>POST Webhook URL (MacroDroid / Automate / SMS Forwarder)</label>
-              <div class="code-line">
-                <span id="upiWebhookUrl" style="flex:1;overflow-x:auto;"></span>
-                <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('upiWebhookUrl')"><i class="fa-regular fa-copy"></i> Copy</button>
+          <div class="seg-bar">
+            <button class="seg-btn active" data-sub="ledger" onclick="switchPaySub('ledger')"><i class="fa-solid fa-link"></i> Quick Link &amp; Ledger</button>
+            <button class="seg-btn" data-sub="observers" onclick="switchPaySub('observers')"><i class="fa-solid fa-bolt"></i> Dual Auto-Verify (SMS + IMAP)</button>
+            <button class="seg-btn" data-sub="reconcile" onclick="switchPaySub('reconcile')"><i class="fa-solid fa-file-csv"></i> CSV Reconcile &amp; API</button>
+          </div>
+
+          <!-- Sub 1: Quick Link & Live Ledger -->
+          <div id="pay-sub-ledger" class="sub-panel active">
+            <div class="card">
+              <div class="card-hdr"><strong><i class="fa-solid fa-bolt" style="color:#059669;"></i> Quick Instant UPI Payment Link</strong></div>
+              <form id="quickLinkForm" class="grid-form">
+                <div><label>Customer Name *</label><input id="qlName" required placeholder="Customer Name"></div>
+                <div><label>WhatsApp / Mobile</label><input id="qlPhone" placeholder="9198XXXXXXXX"></div>
+                <div><label>Amount (₹) *</label><input id="qlAmt" type="number" step="0.01" min="1" required placeholder="450"></div>
+                <div><label>Note / Bill Ref</label><input id="qlNote" placeholder="Monthly Medicines"></div>
+                <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-link"></i> Generate Link</button></div>
+              </form>
+              <div class="pay-link-result" id="qlResult">
+                <div style="font-size:12px;font-weight:700;color:#065f46;margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Payment Link Ready:</div>
+                <div class="code-line">
+                  <span id="qlUrlTxt" style="flex:1;overflow-x:auto;"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('qlUrlTxt')"><i class="fa-regular fa-copy"></i></button>
+                  <a class="btn btn-wa btn-sm" id="qlWaBtn" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WA</a>
+                  <a class="btn btn-primary btn-sm" id="qlOpenBtn" target="_blank" rel="noopener">Open</a>
+                </div>
               </div>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-              <input id="testSmsInput" placeholder="Test SMS: Rs. 250.00 credited to a/c via UPI Ref No 432198765432" style="flex:1;min-width:240px;">
-              <button class="btn btn-primary btn-sm" type="button" onclick="testUpiWebhook()"><i class="fa-solid fa-vial"></i> Test SMS Match</button>
+
+            <div class="card">
+              <div class="card-hdr">
+                <strong><i class="fa-solid fa-receipt" style="color:#059669;"></i> Live UPI Transactions Ledger</strong>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <input id="txSearch" placeholder="Search Order, Name, UTR..." style="width:180px;" oninput="renderPayments()">
+                  <select id="txStatus" onchange="renderPayments()" style="width:auto;">
+                    <option value="all">All Status</option><option value="verified">Verified Paid</option><option value="submitted">Submitted UTR</option><option value="pending">Pending</option><option value="rejected">Rejected</option>
+                  </select>
+                  <select id="txDate" onchange="renderPayments()" style="width:auto;">
+                    <option value="all">All Dates</option><option value="today">Today</option><option value="month">This Month</option>
+                  </select>
+                  <button class="btn btn-ghost btn-sm" onclick="exportCSV('payments')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Payment / Order</th><th>Customer</th><th>Amount</th><th>12-Digit UTR &amp; Status</th><th>Verify</th></tr></thead>
+                  <tbody id="paymentsBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-hdr">
-              <strong><i class="fa-solid fa-list-check" style="color:#0f766e;"></i> UPI Payment Sessions</strong>
-              <button class="btn btn-ghost btn-sm" onclick="exportCSV('payments')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <!-- Sub 2: Dual Auto-Verify (SMS + 24x7 Gmail IMAP) -->
+          <div id="pay-sub-observers" class="sub-panel">
+            <div class="split-2">
+              <div class="card">
+                <div class="card-hdr"><strong><i class="fa-solid fa-mobile-screen" style="color:#059669;"></i> Channel 1: Android SMS Forwarder</strong></div>
+                <div class="toggle-row" style="padding-top:0;">
+                  <div><strong>Enable UPI SMS/Notification Webhook</strong><div style="font-size:12px;color:#64748b;">Android forwarder se UTR aate hi auto-verify</div></div>
+                  <label class="switch"><input type="checkbox" id="tgUpiAuto" onchange="saveToggles()"><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div><strong>Zero-UTR Exact-Amount Auto-Match</strong><div style="font-size:12px;color:#64748b;">Unique-paise amount match hote hi instant redirect</div></div>
+                  <label class="switch"><input type="checkbox" id="tgUpiAmtMatch" onchange="saveToggles()"><span class="slider"></span></label>
+                </div>
+                <div style="margin:12px 0;">
+                  <label>POST Webhook URL (MacroDroid / Automate / SMS Forwarder)</label>
+                  <div class="code-line">
+                    <span id="upiWebhookUrl" style="flex:1;overflow-x:auto;"></span>
+                    <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('upiWebhookUrl')"><i class="fa-regular fa-copy"></i> Copy</button>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                  <input id="testSmsInput" placeholder="Test SMS: Rs. 250.00 credited via UPI Ref No 432198765432" style="flex:1;min-width:200px;">
+                  <button class="btn btn-primary btn-sm" type="button" onclick="testUpiWebhook()"><i class="fa-solid fa-vial"></i> Test Match</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-hdr">
+                  <strong><i class="fa-solid fa-envelope" style="color:#2563eb;"></i> Channel 2: 24x7 Gmail IMAP</strong>
+                  <span class="tag tag-billed" id="imapStatusTag">Disabled</span>
+                </div>
+                <div class="toggle-row" style="padding-top:0;">
+                  <div><strong>Enable Gmail IMAP Poller (30s)</strong><div style="font-size:12px;color:#64748b;">Phone band ho tab bhi bank credit email se auto-verify</div></div>
+                  <label class="switch"><input type="checkbox" id="tgImap" onchange="saveToggles()"><span class="slider"></span></label>
+                </div>
+                <form id="imapForm" class="grid-form" style="margin-top:10px;">
+                  <div><label>IMAP Server</label><input id="imapHost" placeholder="imap.gmail.com:993"></div>
+                  <div><label>Gmail Address</label><input id="imapEmail" type="email" placeholder="shop@gmail.com"></div>
+                  <div><label>16-Char App Password</label><input id="imapPass" type="password" placeholder="Leave blank to keep"></div>
+                  <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;"><i class="fa-solid fa-floppy-disk"></i> Save IMAP</button></div>
+                </form>
+                <div id="imapDiag" style="font-size:12px;color:#64748b;margin-top:8px;"></div>
+              </div>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Payment / Order</th><th>Customer</th><th>Amount</th><th>12-Digit UTR &amp; Status</th><th>Verify</th></tr></thead>
-                <tbody id="paymentsBody"></tbody>
-              </table>
+
+            <div class="card">
+              <div class="card-hdr"><strong><i class="fa-solid fa-inbox" style="color:#2563eb;"></i> Incoming Credit Alerts (SMS + Gmail IMAP)</strong></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Time / Sender</th><th>Parsed UTR</th><th>Amount</th><th>Matched Order</th><th>Snippet</th></tr></thead>
+                  <tbody id="upiInboxBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-hdr"><strong><i class="fa-solid fa-inbox" style="color:#2563eb;"></i> Incoming Credit Alerts (SMS + Gmail IMAP)</strong></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Time / Sender</th><th>Parsed UTR</th><th>Amount</th><th>Matched Order</th><th>Snippet</th></tr></thead>
-                <tbody id="upiInboxBody"></tbody>
-              </table>
+          <!-- Sub 3: Bank CSV Reconcile & Sovereign Merchant API -->
+          <div id="pay-sub-reconcile" class="sub-panel">
+            <div class="split-2">
+              <div class="card">
+                <div class="card-hdr"><strong><i class="fa-solid fa-file-csv" style="color:#059669;"></i> Bank Statement CSV Reconciler</strong></div>
+                <p style="font-size:13px;color:#475569;margin-bottom:12px;">Upload bank statement CSV (parsed locally in browser) to bulk-mark matching 12-digit UTRs as <strong>RECONCILED</strong>.</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                  <input type="file" id="csvFile" accept=".csv,.txt" style="flex:1;">
+                  <button class="btn btn-primary" type="button" onclick="runCsvReconcile()"><i class="fa-solid fa-check-double"></i> Reconcile</button>
+                </div>
+                <div id="reconcileMsg" style="font-size:13px;margin-top:10px;color:#059669;font-weight:700;"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-hdr"><strong><i class="fa-solid fa-code" style="color:#2563eb;"></i> MeeraPay External Merchant API</strong></div>
+                <label>Gateway API Key (Header: X-API-Key)</label>
+                <div class="code-line" style="margin-bottom:12px;">
+                  <span id="gwApiKeyTxt" style="flex:1;overflow-x:auto;"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('gwApiKeyTxt')"><i class="fa-regular fa-copy"></i></button>
+                </div>
+                <pre id="apiSnippet" style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:11px;font-size:12px;overflow-x:auto;"></pre>
+              </div>
             </div>
           </div>
         </div>
@@ -462,10 +635,10 @@
 
   <!-- MOBILE BOTTOM DOCK -->
   <nav class="cp-dock">
-    <button class="active" data-tab="orders" onclick="switchTab('orders','Live Orders')"><i class="fa-solid fa-bag-shopping"></i><span>Orders</span></button>
-    <button data-tab="payments" onclick="switchTab('payments','UPI & SMS Auto-Verify')"><i class="fa-solid fa-qrcode"></i><span>UPI</span></button>
+    <button class="active" data-tab="overview" onclick="switchTab('overview','Command Overview')"><i class="fa-solid fa-table-columns"></i><span>Home</span></button>
+    <button data-tab="orders" onclick="switchTab('orders','Live Orders')"><i class="fa-solid fa-bag-shopping"></i><span>Orders</span></button>
+    <button class="dock-pay" data-tab="payments" onclick="switchTab('payments','MeeraPay UPI Gateway')"><i class="fa-solid fa-indian-rupee-sign"></i><span>MeeraPay</span></button>
     <button data-tab="meds" onclick="switchTab('meds','Products & Expiry')"><i class="fa-solid fa-pills"></i><span>Stock</span></button>
-    <button data-tab="refills" onclick="switchTab('refills','30-Day Refills')"><i class="fa-solid fa-calendar-check"></i><span>Refills</span></button>
     <button data-tab="settings" onclick="switchTab('settings','Settings & Vault')"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
   </nav>
 </div>
@@ -474,7 +647,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-let state = { orders: [], payments: [], upi_inbox: [], refills: [], medicines: [], settings: {}, deploy: {} };
+let state = { orders: [], payments: [], upi_inbox: [], refills: [], medicines: [], settings: {}, deploy: {}, stats: {}, imap_status: {} };
 let deployPoller = null;
 
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2800); }
@@ -519,59 +692,171 @@ function switchTab(name, title) {
   if (name === "deploy") pollDeployStatus();
 }
 
+function switchPaySub(sub) {
+  document.querySelectorAll(".seg-btn[data-sub]").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
+  document.querySelectorAll(".sub-panel").forEach(p => p.classList.toggle("active", p.id === "pay-sub-" + sub));
+}
+
+async function quickToggleStore() {
+  const next = !state.settings.store_open;
+  document.getElementById("tgOpen").checked = next;
+  await saveToggles();
+}
+
 async function loadDashboard() {
   try {
     const data = await api("/api/admin/dashboard");
     state = data;
-    document.getElementById("hdrShopName").textContent = data.settings.shop_name || "Meera Medicose";
-    document.getElementById("stPending").textContent = data.stats.pending_orders;
-    document.getElementById("stPayments").textContent = data.stats.pending_payments || 0;
-    document.getElementById("stRefills").textContent = data.stats.due_refills;
-    document.getElementById("stExpiry").textContent = data.stats.expiring_meds;
-    document.getElementById("stMeds").textContent = data.stats.total_meds;
+    const s = data.settings || {}, st = data.stats || {};
+    document.getElementById("hdrShopName").textContent = s.shop_name || "Meera Medicose";
 
-    document.getElementById("nbOrders").textContent = data.stats.pending_orders;
-    document.getElementById("nbPays").textContent = data.stats.pending_payments || 0;
-    document.getElementById("nbMeds").textContent = data.stats.total_meds;
-    document.getElementById("nbRefills").textContent = data.stats.due_refills;
+    // Topbar store open/closed pill
+    const pill = document.getElementById("topStorePill");
+    pill.className = "status-pill " + (s.store_open ? "open" : "closed");
+    pill.innerHTML = `<i class="fa-solid fa-circle" style="font-size:8px;"></i><span>${s.store_open ? "Store Open" : "Store Closed"}</span>`;
 
-    document.getElementById("vaultStatusPill").innerHTML = data.settings.encryption_enabled ? '<i class="fa-solid fa-lock"></i> AES-256 Locked' : '<i class="fa-solid fa-lock-open"></i> Plain JSON Mode';
+    // Hero MeeraPay KPIs
+    document.getElementById("ovTodayAmt").textContent = "₹" + Number(st.today_collection || 0).toFixed(2);
+    document.getElementById("ovTodayCnt").textContent = `${st.today_count || 0} payments today`;
+    document.getElementById("ovMonthAmt").textContent = "₹" + Number(st.month_collection || 0).toFixed(2);
+    document.getElementById("ovMonthCnt").textContent = `${st.month_count || 0} payments this month`;
+    const ver = st.verified_payments || 0, autoV = st.auto_verified_count || 0;
+    document.getElementById("ovAutoRate").textContent = (ver > 0 ? Math.round((autoV / ver) * 100) : 0) + "%";
+    document.getElementById("ovAutoSub").textContent = `${autoV} auto / ${ver} total`;
 
-    document.getElementById("tgOpen").checked = !!data.settings.store_open;
-    document.getElementById("tgUpi").checked = !!data.settings.upi_enabled;
-    document.getElementById("tgCod").checked = !!data.settings.cod_enabled;
-    document.getElementById("tgRx").checked = !!data.settings.prescription_enabled;
-    document.getElementById("tgEnc").checked = !!data.settings.encryption_enabled;
-    document.getElementById("tgBackup").checked = !!data.settings.auto_backup_enabled;
-    document.getElementById("tgGitAuto").checked = !!data.settings.git_auto_deploy;
-    document.getElementById("tgUpiAuto").checked = !!data.settings.upi_auto_verify;
-    document.getElementById("tgUpiAmtMatch").checked = !!data.settings.upi_auto_match_amount;
+    // Bento KPIs & Sidebar counts
+    document.getElementById("stPending").textContent = st.pending_orders || 0;
+    document.getElementById("stPayments").textContent = st.pending_payments || 0;
+    document.getElementById("stRefills").textContent = st.due_refills || 0;
+    document.getElementById("stExpiry").textContent = st.expiring_meds || 0;
+    document.getElementById("stMeds").textContent = st.total_meds || 0;
 
-    document.getElementById("setShopName").value = data.settings.shop_name || "";
-    document.getElementById("setTagline").value = data.settings.tagline || "";
-    document.getElementById("setWA").value = data.settings.whatsapp_number || "";
-    document.getElementById("setAddr").value = data.settings.address || "";
-    document.getElementById("setDL").value = data.settings.dl_number || "";
-    document.getElementById("setGSTIN").value = data.settings.gstin || "";
-    document.getElementById("setUpiVpa").value = data.settings.upi_vpa || "";
-    document.getElementById("setUpiName").value = data.settings.upi_merchant_name || "";
-    document.getElementById("setUpiMins").value = data.settings.upi_timer_mins || 10;
-    document.getElementById("setUpiToken").value = data.settings.upi_webhook_token || "";
-    document.getElementById("setDelFee").value = data.settings.delivery_fee || 0;
-    document.getElementById("setFreeAbove").value = data.settings.free_delivery_above || 300;
-    document.getElementById("setRefillDays").value = data.settings.default_refill_days || 30;
-    document.getElementById("setLang").value = data.settings.default_lang || "hi";
+    document.getElementById("nbOrders").textContent = st.pending_orders || 0;
+    document.getElementById("nbPays").textContent = st.pending_payments || 0;
+    document.getElementById("nbMeds").textContent = st.total_meds || 0;
+    document.getElementById("nbRefills").textContent = st.due_refills || 0;
 
-    document.getElementById("upiWebhookUrl").textContent = `${window.location.origin}/api/webhook/upi-sms?token=${encodeURIComponent(data.settings.upi_webhook_token || "")}`;
-    document.getElementById("webhookUrlText").textContent = window.location.origin + "/api/webhook/github";
-    document.getElementById("setGitDir").value = data.settings.git_repo_dir || "";
-    document.getElementById("setGitBranch").value = data.settings.git_branch || "main";
-    document.getElementById("setGitBin").value = data.settings.git_binary_path || "";
-    document.getElementById("setGitSecret").value = data.settings.git_webhook_secret || "";
+    document.getElementById("vaultStatusPill").innerHTML = s.encryption_enabled ? '<i class="fa-solid fa-lock"></i> AES-256 Locked' : '<i class="fa-solid fa-lock-open"></i> Plain JSON Mode';
+
+    // Switches
+    document.getElementById("tgOpen").checked = !!s.store_open;
+    document.getElementById("tgUpi").checked = !!s.upi_enabled;
+    document.getElementById("tgCod").checked = !!s.cod_enabled;
+    document.getElementById("tgRx").checked = !!s.prescription_enabled;
+    document.getElementById("tgEnc").checked = !!s.encryption_enabled;
+    document.getElementById("tgBackup").checked = !!s.auto_backup_enabled;
+    document.getElementById("tgGitAuto").checked = !!s.git_auto_deploy;
+    document.getElementById("tgUpiAuto").checked = !!s.upi_auto_verify;
+    document.getElementById("tgUpiAmtMatch").checked = !!s.upi_auto_match_amount;
+    document.getElementById("tgImap").checked = !!s.imap_enabled;
+
+    // Profile & IMAP & API
+    document.getElementById("setShopName").value = s.shop_name || "";
+    document.getElementById("setTagline").value = s.tagline || "";
+    document.getElementById("setWA").value = s.whatsapp_number || "";
+    document.getElementById("setAddr").value = s.address || "";
+    document.getElementById("setDL").value = s.dl_number || "";
+    document.getElementById("setGSTIN").value = s.gstin || "";
+    document.getElementById("setUpiVpa").value = s.upi_vpa || "";
+    document.getElementById("setUpiName").value = s.upi_merchant_name || "";
+    document.getElementById("setUpiMins").value = s.upi_timer_mins || 10;
+    document.getElementById("setUpiToken").value = s.upi_webhook_token || "";
+    document.getElementById("setDelFee").value = s.delivery_fee || 0;
+    document.getElementById("setFreeAbove").value = s.free_delivery_above || 300;
+    document.getElementById("setRefillDays").value = s.default_refill_days || 30;
+    document.getElementById("setLang").value = s.default_lang || "hi";
+
+    document.getElementById("imapHost").value = s.imap_host || "imap.gmail.com:993";
+    document.getElementById("imapEmail").value = s.imap_email || "";
+    const im = data.imap_status || {};
+    const imTag = document.getElementById("imapStatusTag");
+    if (!s.imap_enabled) { imTag.textContent = "Disabled"; imTag.className = "tag tag-billed"; }
+    else if (im.last_error) { imTag.textContent = "Error"; imTag.className = "tag tag-red"; }
+    else { imTag.textContent = "Active (30s)"; imTag.className = "tag tag-done"; }
+    document.getElementById("imapDiag").textContent = im.last_error ? `Error: ${im.last_error}` : (im.last_check ? `Last checked: ${im.last_check.slice(0,19).replace("T"," ")}` : "Enter Gmail + 16-char Google App Password.");
+
+    const origin = window.location.origin;
+    document.getElementById("upiWebhookUrl").textContent = `${origin}/api/webhook/upi-sms?token=${encodeURIComponent(s.upi_webhook_token || "")}`;
+    document.getElementById("gwApiKeyTxt").textContent = s.gateway_api_key || "";
+    document.getElementById("apiSnippet").textContent = `curl -X POST ${origin}/api/v1/create-order \\\n  -H "X-API-Key: ${s.gateway_api_key || "YOUR_KEY"}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"amount": 499, "customer_name": "Customer", "phone": "9198XXXXXXXX"}'`;
+
+    document.getElementById("webhookUrlText").textContent = origin + "/api/webhook/github";
+    document.getElementById("setGitDir").value = s.git_repo_dir || "";
+    document.getElementById("setGitBranch").value = s.git_branch || "main";
+    document.getElementById("setGitBin").value = s.git_binary_path || "";
+    document.getElementById("setGitSecret").value = s.git_webhook_secret || "";
     if (data.deploy) renderDeployStatus(data.deploy);
 
-    renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderMeds();
+    renderOverviewFeeds(); renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderMeds();
   } catch (e) {}
+}
+
+function renderOverviewFeeds() {
+  const ords = (state.orders || []).slice(0, 5);
+  document.getElementById("ovOrdersFeed").innerHTML = ords.length ? ords.map(o => `
+    <div class="feed-item">
+      <div><strong>${esc(o.customer_name)}</strong> <span style="font-size:11px;color:#64748b;">(${esc(o.id)})</span><div style="font-size:12px;color:#64748b;">₹${Number(o.bill_amount || 0).toFixed(2)} &bull; ${esc((o.payment_method || "cod").toUpperCase())}</div></div>
+      <span class="tag ${o.status === "delivered" ? "tag-done" : o.status === "pending" ? "tag-pending" : "tag-billed"}">${esc(o.status.replace(/_/g," "))}</span>
+    </div>`).join("") : '<div style="color:#64748b;font-size:13px;padding:12px 0;">No orders yet.</div>';
+
+  const pays = (state.payments || []).slice(0, 5);
+  document.getElementById("ovPaysFeed").innerHTML = pays.length ? pays.map(p => `
+    <div class="feed-item">
+      <div><strong>₹${Number(p.amount || 0).toFixed(2)}</strong> &mdash; ${esc(p.customer_name || "Walk-in")}<div style="font-size:11px;color:#64748b;font-family:monospace;">UTR: ${esc(p.utr || "Waiting")}</div></div>
+      <span class="tag ${p.status === "verified" ? "tag-done" : p.status === "submitted" ? "tag-pending" : p.status === "rejected" ? "tag-red" : "tag-billed"}">${esc(p.status.toUpperCase())}</span>
+    </div>`).join("") : '<div style="color:#64748b;font-size:13px;padding:12px 0;">No UPI payments yet.</div>';
+}
+
+document.getElementById("quickLinkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    const res = await api("/api/admin/payments/create", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customer_name: document.getElementById("qlName").value.trim(),
+        phone: document.getElementById("qlPhone").value.trim(),
+        amount: parseFloat(document.getElementById("qlAmt").value || "0"),
+        note: document.getElementById("qlNote").value.trim()
+      })
+    });
+    const fullUrl = window.location.origin + res.pay_url;
+    document.getElementById("qlUrlTxt").textContent = fullUrl;
+    document.getElementById("qlOpenBtn").href = fullUrl;
+    const phone = cleanPhone(res.payment.phone);
+    const msg = `Namaste ${res.payment.customer_name || ""} ji, ${state.settings.shop_name || "Meera Medicose"} ka ₹${Number(res.payment.amount).toFixed(2)} payment link: ${fullUrl}`;
+    document.getElementById("qlWaBtn").href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    document.getElementById("qlResult").style.display = "block";
+    e.target.reset(); toast("Instant UPI Link Created!"); loadDashboard();
+  } catch (err) { toast(err.message); }
+});
+
+document.getElementById("imapForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  await api("/api/admin/settings", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      imap_host: document.getElementById("imapHost").value.trim(),
+      imap_email: document.getElementById("imapEmail").value.trim(),
+      imap_app_pass: document.getElementById("imapPass").value.trim()
+    })
+  });
+  document.getElementById("imapPass").value = ""; toast("Gmail IMAP saved"); loadDashboard();
+});
+
+async function runCsvReconcile() {
+  const f = document.getElementById("csvFile").files[0];
+  if (!f) { toast("Select bank CSV first"); return; }
+  const rows = [];
+  for (const line of (await f.text()).split(/\r?\n/)) {
+    const mUtr = line.match(/\b(\d{12})\b/);
+    if (!mUtr) continue;
+    const nums = line.match(/\b\d+(?:,\d{3})*(?:\.\d{1,2})\b/g);
+    rows.push({ utr: mUtr[1], amount: nums && nums.length ? parseFloat(nums[0].replace(/,/g, "")) : 0 });
+  }
+  if (!rows.length) { toast("No 12-digit UTRs found in CSV"); return; }
+  const res = await api("/api/admin/payments/reconcile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) });
+  document.getElementById("reconcileMsg").textContent = `Reconciled ${res.reconciled_count} payment(s)!`;
+  loadDashboard();
 }
 
 async function testUpiWebhook() {
@@ -639,24 +924,36 @@ function renderOrders() {
 }
 
 function renderPayments() {
-  const rows = state.payments || [];
+  const q = (document.getElementById("txSearch").value || "").trim().toLowerCase();
+  const st = document.getElementById("txStatus").value;
+  const df = document.getElementById("txDate").value;
+  const today = new Date().toISOString().slice(0, 10), month = today.slice(0, 7);
+  const rows = (state.payments || []).filter(p => {
+    if (st !== "all" && p.status !== st) return false;
+    if (df === "today" && !(p.created_at || "").startsWith(today)) return false;
+    if (df === "month" && !(p.created_at || "").startsWith(month)) return false;
+    if (q && !`${p.id} ${p.order_id} ${p.customer_name} ${p.phone} ${p.utr}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
   const tb = document.getElementById("paymentsBody");
-  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No UPI payment sessions yet.</td></tr>'; return; }
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">No matching UPI transactions yet.</td></tr>'; return; }
   tb.innerHTML = rows.map(p => {
-    const tag = p.status === "verified" ? `<span class="tag tag-done">VERIFIED${p.verified_by ? " (" + esc(p.verified_by) + ")" : ""}</span>`
+    const tag = p.status === "verified" ? `<span class="tag tag-done">PAID (${esc(p.verified_by || "ok")})</span>`
       : p.status === "submitted" ? '<span class="tag tag-pending">VERIFY UTR</span>'
       : p.status === "rejected" ? '<span class="tag tag-red">REJECTED</span>'
       : `<span class="tag tag-billed">${esc(p.status.toUpperCase())}</span>`;
+    const recTag = p.reconciled ? ' <span class="tag tag-done">RECONCILED</span>' : '';
     const acts = (p.status === "submitted" || p.status === "pending")
       ? `<button class="btn btn-wa btn-sm" onclick="verifyPay('${esc(p.id)}','approve')"><i class="fa-solid fa-check"></i> Approve</button>
-         <button class="btn btn-danger btn-sm" onclick="verifyPay('${esc(p.id)}','reject')"><i class="fa-solid fa-xmark"></i> Reject</button>`
+         <button class="btn btn-danger btn-sm" onclick="verifyPay('${esc(p.id)}','reject')"><i class="fa-solid fa-xmark"></i></button>
+         <a class="btn btn-ghost btn-sm" href="/pay/${encodeURIComponent(p.id)}" target="_blank">Pay</a>`
       : `<a class="btn btn-ghost btn-sm" href="/pay/${encodeURIComponent(p.id)}" target="_blank">Receipt</a>`;
     return `<tr>
-      <td><strong>${esc(p.id)}</strong><div style="font-size:11px;color:#64748b;">Order: ${esc(p.order_id)}</div></td>
-      <td><strong>${esc(p.customer_name)}</strong><div>${esc(p.phone)}</div></td>
+      <td><strong>${esc(p.id)}</strong><div style="font-size:11px;color:#64748b;">${esc(p.order_id)} &bull; ${esc((p.created_at || "").slice(0,16).replace("T"," "))}</div></td>
+      <td><strong>${esc(p.customer_name || "Walk-in")}</strong><div>${esc(p.phone)}</div><div style="font-size:11px;color:#64748b;">${esc(p.note)}</div></td>
       <td><strong>₹${Number(p.amount || 0).toFixed(2)}</strong></td>
-      <td><div style="font-family:monospace;font-size:14px;font-weight:700;">${esc(p.utr || "Waiting")}</div><div style="margin-top:3px;">${tag}</div></td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap;">${acts}</td>
+      <td><div style="font-family:monospace;font-size:14px;font-weight:700;">${esc(p.utr || "Waiting")}</div><div style="margin-top:3px;">${tag}${recTag}</div></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap;">${acts}</td>
     </tr>`;
   }).join("");
 }
@@ -885,7 +1182,8 @@ async function saveToggles() {
       auto_backup_enabled: document.getElementById("tgBackup").checked,
       git_auto_deploy: document.getElementById("tgGitAuto").checked,
       upi_auto_verify: document.getElementById("tgUpiAuto").checked,
-      upi_auto_match_amount: document.getElementById("tgUpiAmtMatch").checked
+      upi_auto_match_amount: document.getElementById("tgUpiAmtMatch").checked,
+      imap_enabled: document.getElementById("tgImap").checked
     })
   });
   toast("Controls updated"); loadDashboard();
@@ -919,7 +1217,7 @@ document.getElementById("settingsForm").addEventListener("submit", async e => {
 function exportCSV(kind) {
   let rows = [], headers = [];
   if (kind === "orders") { headers = ["ID","CreatedAt","Customer","Phone","Address","BillAmount","PayMethod","PayStatus","UTR","Status"]; rows = (state.orders || []).map(o => [o.id, o.created_at, o.customer_name, o.phone, o.address, o.bill_amount, o.payment_method, o.payment_status, o.utr, o.status]); }
-  else if (kind === "payments") { headers = ["PayID","OrderID","Customer","Phone","Amount","UTR","Status","VerifiedBy","CreatedAt"]; rows = (state.payments || []).map(p => [p.id, p.order_id, p.customer_name, p.phone, p.amount, p.utr, p.status, p.verified_by, p.created_at]); }
+  else if (kind === "payments") { headers = ["PayID","OrderID","Customer","Phone","Amount","UTR","Status","VerifiedBy","Reconciled","CreatedAt"]; rows = (state.payments || []).map(p => [p.id, p.order_id, p.customer_name, p.phone, p.amount, p.utr, p.status, p.verified_by, p.reconciled, p.created_at]); }
   else if (kind === "refills") { headers = ["ID","Patient","Phone","Condition","Medicines","CycleDays","LastFill","NextDue"]; rows = (state.refills || []).map(r => [r.id, r.patient_name, r.phone, r.condition, r.medicines, r.cycle_days, r.last_fill_date, r.next_due_date]); }
   else { headers = ["ID","Name","Category","Composition","Pack","Rack","MRP","SalePrice","Qty","Expiry","Rx","Live"]; rows = (state.medicines || []).map(m => [m.id, m.name, m.category, m.composition, m.pack_size, m.rack, m.mrp, m.sale_price, m.qty, m.expiry_date, m.requires_rx, m.show_in_otc]); }
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");

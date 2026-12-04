@@ -133,23 +133,31 @@
     <div>
       <div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-prescription-bottle-medical" style="color:#5eead4;"></i><span id="dShopName">Meera Medicose</span></div>
       <div style="font-size:11px;opacity:.85;margin-top:4px;" id="dShopAddr">Genuine Medicines &bull; Fast Local Delivery</div>
-      <div id="dOpenBadge" style="display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.28);color:#a7f3d0;"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Open Now</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;">
+        <div id="dOpenBadge" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(16,185,129,0.28);color:#a7f3d0;"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Open Now</div>
+        <div id="dAdminBadge" style="display:none;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(245,158,11,0.28);color:#fde68a;"><i class="fa-solid fa-shield-halved" style="font-size:9px;"></i> Admin</div>
+      </div>
     </div>
     <button class="close-x" style="background:rgba(255,255,255,0.16);color:#fff;" onclick="toggleDrawer(false)"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div class="drawer-body">
-    <div class="d-sec">Quick Actions</div>
+    <div class="d-sec">Customer Menu</div>
     <button class="d-item" onclick="toggleDrawer(false);setCat('All');window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i> Home</button>
-    <button class="d-item" onclick="toggleDrawer(false);openCheckout(true)"><i class="fa-solid fa-file-prescription"></i> Upload Prescription (Parchi)</button>
+    <button class="d-item" id="dRxItem" onclick="toggleDrawer(false);openCheckout(true)"><i class="fa-solid fa-file-prescription"></i> Upload Prescription (Parchi)</button>
+    <button class="d-item" onclick="toggleDrawer(false);openCheckout(false)"><i class="fa-solid fa-bag-shopping"></i> My Cart <span id="dCartCount" style="margin-left:auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#0f766e;display:none;">0</span></button>
     <button class="d-item" onclick="toggleDrawer(false);openTrackModal()"><i class="fa-solid fa-truck-fast"></i> Track My Order</button>
     <a class="d-item" id="dWaHelp" target="_blank" rel="noopener" style="display:none;"><i class="fa-brands fa-whatsapp" style="color:#16a34a;"></i> WhatsApp Pharmacist</a>
 
     <div class="d-sec">Categories</div>
     <div id="drawerCats"></div>
 
-    <div class="d-sec">Staff Portals</div>
-    <a class="d-item" href="/cp"><i class="fa-solid fa-sliders"></i> Staff Control Panel</a>
-    <a class="d-item" href="/pay-panel"><i class="fa-solid fa-building-columns"></i> MeeraPay Gateway Panel</a>
+    <!-- Admin-Only Section: rendered strictly when authenticated as Admin -->
+    <div id="adminSidebarSec" style="display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;">
+      <div class="d-sec" style="color:#b45309;"><i class="fa-solid fa-shield-halved" style="margin-right:4px;"></i> Admin Controls</div>
+      <a class="d-item" href="/cp"><i class="fa-solid fa-sliders"></i> Staff Control Panel</a>
+      <a class="d-item" href="/pay-panel"><i class="fa-solid fa-building-columns"></i> MeeraPay Gateway Panel</a>
+      <button class="d-item" style="color:#dc2626;" onclick="adminLogoutFromStore()"><i class="fa-solid fa-right-from-bracket" style="color:#dc2626;"></i> Admin Logout</button>
+    </div>
   </div>
   <div class="drawer-foot">
     <span><i class="fa-solid fa-language"></i> Language</span>
@@ -447,13 +455,16 @@ function updateDockCart() {
   const t = calcTotals();
   const badge = document.getElementById("dockCartBadge");
   const lbl = document.getElementById("dockCartLbl");
+  const dCart = document.getElementById("dCartCount");
   if (t.count > 0) {
     badge.textContent = String(t.count);
     badge.style.display = "flex";
     lbl.textContent = "₹" + t.total.toFixed(0);
+    if (dCart) { dCart.textContent = String(t.count); dCart.style.display = "inline-block"; }
   } else {
     badge.style.display = "none";
     lbl.textContent = (I18N[lang] || I18N.en).dkCart;
+    if (dCart) dCart.style.display = "none";
   }
 }
 
@@ -651,7 +662,17 @@ async function init() {
       waEl.href = "https://wa.me/" + info.whatsapp_number.replace(/\D/g, "");
       waEl.style.display = "flex";
     }
-    if (!info.prescription_enabled) document.getElementById("rxBanner").style.display = "none";
+    if (!info.prescription_enabled) {
+      document.getElementById("rxBanner").style.display = "none";
+      const dRx = document.getElementById("dRxItem");
+      if (dRx) dRx.style.display = "none";
+    }
+    if (info.is_admin) {
+      const aSec = document.getElementById("adminSidebarSec");
+      const aBadge = document.getElementById("dAdminBadge");
+      if (aSec) aSec.style.display = "block";
+      if (aBadge) aBadge.style.display = "inline-flex";
+    }
     catalog = info.catalog || [];
     applyLang();
     renderCats();
@@ -665,6 +686,10 @@ async function init() {
       window.history.replaceState({}, "", "/");
     }
   } catch (e) {}
+}
+async function adminLogoutFromStore() {
+  try { await fetch("/api/admin/logout", { method: "POST" }); } catch (e) {}
+  location.reload();
 }
 init();
 </script>

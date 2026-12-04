@@ -213,10 +213,14 @@ func (s *Server) verifySession(token string) bool {
 	return time.Now().Unix() < exp
 }
 
+func (s *Server) isAdminSession(r *http.Request) bool {
+	c, err := r.Cookie("medshop_session")
+	return err == nil && s.verifySession(c.Value)
+}
+
 func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie("medshop_session")
-		if err != nil || !s.verifySession(c.Value) {
+		if !s.isAdminSession(r) {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
@@ -384,9 +388,11 @@ func (s *Server) handleProductImage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handlePublicInfo(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
 	cfg := s.store.GetSettings()
 	catalog := s.store.ListMedicines(true)
 	writeJSON(w, http.StatusOK, map[string]any{
+		"is_admin":             s.isAdminSession(r),
 		"shop_name":            cfg.ShopName,
 		"tagline":              cfg.Tagline,
 		"whatsapp_number":      cfg.WhatsAppNumber,
