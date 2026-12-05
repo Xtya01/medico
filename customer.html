@@ -106,12 +106,13 @@
   .dock-btn.rx-center { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; border-radius: 15px; padding: 7px 4px; box-shadow: 0 6px 16px rgba(15,118,110,0.38); transform: translateY(-4px); }
   .dock-badge { position: absolute; top: 0; right: 16%; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #fff; }
 
-  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.62); z-index: 70; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.66); z-index: 70; align-items: flex-end; justify-content: center; backdrop-filter: blur(3px); overscroll-behavior: contain; }
   @media(min-width:640px) { .modal-bg { align-items: center; padding: 16px; } }
-  .modal-card { background: #fff; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+  .modal-card { background: #fff; width: 100%; max-width: 540px; max-height: 84vh; max-height: 84dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px 22px 0 0; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
   @media(min-width:640px) { .modal-card { border-radius: 22px; } }
-  .m-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); font-size: 16px; }
-  .close-x { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 999px; font-size: 15px; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .m-hdr { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); font-size: 16px; background: inherit; }
+  .m-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 18px calc(28px + env(safe-area-inset-bottom)); }
+  .close-x { background: #f1f5f9; border: none; width: 34px; height: 34px; border-radius: 999px; font-size: 16px; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
   input[type=text], input[type=tel], textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; outline: none; }
   input:focus, textarea:focus { border-color: var(--primary); }
@@ -256,23 +257,24 @@
 </nav>
 
 <!-- PRODUCT DETAIL MODAL -->
-<div class="modal-bg" id="detailModal" onclick="if(event.target===this)this.style.display='none'">
+<div class="modal-bg" id="detailModal" onclick="if(event.target===this)closeModal('detailModal')">
   <div class="modal-card">
     <div class="m-hdr">
       <strong id="dTitle">Product Details</strong>
-      <button class="close-x" onclick="document.getElementById('detailModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
+      <button class="close-x" type="button" aria-label="Close" onclick="closeModal('detailModal')"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <div id="dBody"></div>
+    <div class="m-body" id="dBody"></div>
   </div>
 </div>
 
 <!-- CHECKOUT / ORDER MODAL -->
-<div class="modal-bg" id="checkoutModal" onclick="if(event.target===this)this.style.display='none'">
+<div class="modal-bg" id="checkoutModal" onclick="if(event.target===this)closeModal('checkoutModal')">
   <div class="modal-card">
     <div class="m-hdr">
       <strong><i class="fa-solid fa-bag-shopping" style="color:#0f766e;margin-right:6px;"></i><span data-i18n="orderTitle">Complete Your Order</span></strong>
-      <button class="close-x" onclick="document.getElementById('checkoutModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
+      <button class="close-x" type="button" aria-label="Close" onclick="closeModal('checkoutModal')"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="m-body">
     <div id="chkErr" class="err-box"></div>
     <div id="chkCartList"></div>
 
@@ -324,21 +326,24 @@
       <a class="btn btn-wa btn-full" id="codWaBtn" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Confirm on WhatsApp</a>
       <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="location.reload()">Back to Shop</button>
     </div>
+    </div>
   </div>
 </div>
 
 <!-- ORDER TRACKING MODAL -->
-<div class="modal-bg" id="trackModal" onclick="if(event.target===this)this.style.display='none'">
+<div class="modal-bg" id="trackModal" onclick="if(event.target===this)closeModal('trackModal')">
   <div class="modal-card">
     <div class="m-hdr">
       <strong><i class="fa-solid fa-location-crosshairs" style="color:#0f766e;margin-right:6px;"></i><span data-i18n="trackBtn">Track Your Order</span></strong>
-      <button class="close-x" onclick="document.getElementById('trackModal').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
+      <button class="close-x" type="button" aria-label="Close" onclick="closeModal('trackModal')"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="m-body">
     <div style="display:flex;gap:8px;">
       <input type="text" id="trackInput" placeholder="Enter Order ID (e.g. ORD-...)">
       <button class="btn btn-primary" type="button" onclick="doTrack()"><i class="fa-solid fa-magnifying-glass"></i></button>
     </div>
     <div id="trackResult" style="margin-top:14px;"></div>
+    </div>
   </div>
 </div>
 
@@ -392,6 +397,19 @@ function showStoreAlert(msg, isErr = false) {
   setTimeout(() => el.style.display = "none", 2600);
 }
 function toggleLang() { lang = lang === "hi" ? "en" : "hi"; applyLang(); }
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.style.display = "flex";
+  document.body.style.overflow = "hidden";
+  const b = m.querySelector(".m-body");
+  if (b) b.scrollTop = 0;
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.style.display = "none";
+  document.body.style.overflow = "";
+}
 function toggleDrawer(open) {
   document.getElementById("drawer").classList.toggle("open", open);
   document.getElementById("drawerBg").classList.toggle("open", open);
@@ -533,9 +551,9 @@ function openDetail(id) {
     ${m.composition ? `<div style="font-size:13px;margin:5px 0;"><i class="fa-solid fa-flask" style="color:#0f766e;width:18px;"></i> <strong>Salt:</strong> ${esc(m.composition)}</div>` : ""}
     ${m.manufacturer ? `<div style="font-size:13px;margin:5px 0;"><i class="fa-solid fa-industry" style="color:#0f766e;width:18px;"></i> <strong>Mfg:</strong> ${esc(m.manufacturer)}</div>` : ""}
     ${m.description ? `<p style="font-size:13px;color:#475569;margin-top:10px;line-height:1.55;">${esc(m.description)}</p>` : ""}
-    <button class="btn btn-primary btn-full" style="margin-top:16px;padding:13px;" onclick="chgQty('${esc(m.id)}',1);document.getElementById('detailModal').style.display='none';"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+    <button class="btn btn-primary btn-full" style="margin-top:16px;padding:13px;" onclick="chgQty('${esc(m.id)}',1);closeModal('detailModal');"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
   `;
-  document.getElementById("detailModal").style.display = "flex";
+  openModal("detailModal");
 }
 
 async function applyCoupon() {
@@ -589,7 +607,7 @@ function openCheckout(focusRx) {
        <div class="sum-row" style="font-weight:800;font-size:15px;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;"><span>Total Payable</span><span>₹${t.total.toFixed(2)}</span></div>`
     : `<div style="color:#475569;"><i class="fa-solid fa-circle-info" style="color:#0f766e;"></i> Prescription order: Pharmacist will check parchi and send exact bill &amp; UPI link on WhatsApp.</div>`;
 
-  document.getElementById("checkoutModal").style.display = "flex";
+  openModal("checkoutModal");
 }
 
 function compressImage(file) {
@@ -677,7 +695,7 @@ document.getElementById("checkoutForm").addEventListener("submit", async e => {
 
 function openTrackModal() {
   document.getElementById("trackResult").innerHTML = "";
-  document.getElementById("trackModal").style.display = "flex";
+  openModal("trackModal");
 }
 
 async function doTrack(prefillId = "") {
@@ -750,7 +768,7 @@ async function init() {
     const params = new URLSearchParams(window.location.search);
     const paidOrd = params.get("order_paid");
     if (paidOrd) {
-      document.getElementById("trackModal").style.display = "flex";
+      openModal("trackModal");
       doTrack(paidOrd);
       window.history.replaceState({}, "", "/");
     }
