@@ -789,6 +789,14 @@
               <div class="toggle-row"><div><strong>Prescription Photo Uploads</strong></div><label class="switch"><input type="checkbox" id="tgRx" onchange="saveToggles()"><span class="slider"></span></label></div>
               <div class="toggle-row"><div><strong>AES-256-GCM JSON Vault Lock</strong></div><label class="switch"><input type="checkbox" id="tgEnc" onchange="saveToggles()"><span class="slider"></span></label></div>
               <div class="toggle-row"><div><strong>Daily Auto ZIP Backup (7d)</strong></div><label class="switch"><input type="checkbox" id="tgBackup" onchange="saveToggles()"><span class="slider"></span></label></div>
+              <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);">
+                <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px;"><i class="fa-solid fa-flask" style="color:#0f766e;"></i> Live Demo Data Controls</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Ek click mein 12 demo products, 3 orders, 2 UPI payments, 2 refills aur 2 coupons load ya safely remove karein (aapka real data untouched rahega).</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button class="btn btn-primary btn-sm" type="button" onclick="loadDemoPack()"><i class="fa-solid fa-wand-magic-sparkles"></i> Load Full Demo Pack</button>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="clearDemoPack()"><i class="fa-solid fa-trash-can"></i> Remove All Demo Items</button>
+                </div>
+              </div>
             </div>
 
             <div class="card">
@@ -1628,6 +1636,24 @@ async function pickLookupProduct(idx) {
     document.getElementById("lookupResults").style.display = "none";
     toast("Real photo locally save ho gayi! MRP daal kar Save karein.");
   } catch (e) { toast("Image download failed: " + e.message); }
+}
+
+
+async function loadDemoPack() {
+  try {
+    const res = await api("/api/admin/demo/load", { method: "POST" });
+    const c = res.counts || {};
+    toast(`Demo Pack loaded: ${c.products || 12} products, ${c.orders || 3} orders, ${c.payments || 2} UPI, ${c.refills || 2} refills, ${c.coupons || 2} coupons!`, "success");
+    loadDashboard();
+  } catch (e) { toast(e.message, "error"); }
+}
+async function clearDemoPack() {
+  if (!confirm("Saare DEMO items (products, orders, UPI, refills, coupons) remove karein? Aapka real data safe rahega.")) return;
+  try {
+    const res = await api("/api/admin/demo/clear", { method: "POST" });
+    toast(`Removed ${res.removed || 0} demo item(s)! Real data untouched.`, "success");
+    loadDashboard();
+  } catch (e) { toast(e.message, "error"); }
 }
 
 async function seedStarter() { const res = await api("/api/admin/medicines/seed", { method: "POST" }); toast(res.added > 0 ? `Added ${res.added} starter products!` : "Already loaded"); loadDashboard(); }

@@ -1699,3 +1699,163 @@ func (s *VaultStore) ManageCoupon(action string, cp Coupon) ([]Coupon, error) {
 	copy(out, s.settings.Coupons)
 	return out, nil
 }
+
+func (s *VaultStore) LoadFullDemoPack() (map[string]int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCategoriesLocked()
+	now := time.Now()
+	nowISO := now.Format(time.RFC3339)
+	expGood := now.AddDate(1, 4, 0).Format("2006-01-02")
+	expSoon := now.AddDate(0, 0, 28).Format("2006-01-02")
+	dueSoon := now.AddDate(0, 0, 2).Format("2006-01-02")
+	dueOver := now.AddDate(0, 0, -1).Format("2006-01-02")
+	lastFill := now.AddDate(0, 0, -28).Format("2006-01-02")
+
+	// Remove any previous demo entries first so Load is idempotent
+	s.clearDemoLocked()
+
+	demoMeds := []Medicine{
+		{ID: "MED-DEMO-01", Name: "Dolo 650 Tablet", Category: "Medicines", Composition: "Paracetamol 650mg", Manufacturer: "Micro Labs", PackSize: "Strip of 15", Description: "Fever and mild-to-moderate body pain relief.", Rack: "A-1", Batch: "DL650A", Qty: 60, MRP: 34, SalePrice: 30, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-02", Name: "Zandu Balm", Category: "Wellness", Composition: "Menthol, Gaultheria Oil", Manufacturer: "Emami", PackSize: "25 ml Bottle", Description: "Fast relief from headache, body ache and cold.", Rack: "B-2", Batch: "ZB25M", Qty: 25, MRP: 95, SalePrice: 88, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-03", Name: "Parachute 100% Pure Coconut Oil", Category: "Personal Care", Composition: "Pure Coconut Oil", Manufacturer: "Marico", PackSize: "200 ml Bottle", Description: "Natural nourishment for healthy hair and scalp.", Rack: "C-4", Batch: "PC200", Qty: 18, MRP: 99, SalePrice: 92, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-04", Name: "Himalaya Gentle Baby Shampoo", Category: "Baby Care", Composition: "Hibiscus & Chickpea", Manufacturer: "Himalaya", PackSize: "200 ml Bottle", Description: "No-tears mild shampoo for soft baby hair.", Rack: "D-1", Batch: "HB200", Qty: 14, MRP: 185, SalePrice: 169, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-05", Name: "Dettol Antiseptic Liquid", Category: "Personal Care", Composition: "Chloroxylenol 4.8%", Manufacturer: "Reckitt", PackSize: "250 ml Bottle", Description: "Trusted antiseptic protection for cuts and first aid.", Rack: "C-1", Batch: "DT250", Qty: 22, MRP: 158, SalePrice: 145, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-06", Name: "Electral ORS Powder", Category: "Wellness", Composition: "WHO Oral Rehydration Salts", Manufacturer: "FDC", PackSize: "21.8 g Sachet", Description: "Restores body fluids and electrolytes quickly.", Rack: "B-1", Batch: "EL218", Qty: 50, MRP: 22, SalePrice: 20, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-07", Name: "Volini Pain Relief Spray", Category: "Wellness", Composition: "Diclofenac & Methyl Salicylate", Manufacturer: "Sun Pharma", PackSize: "60 g Spray", Description: "Instant relief from back pain, joint pain and sprains.", Rack: "B-4", Batch: "VL60S", Qty: 12, MRP: 215, SalePrice: 195, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-08", Name: "Dabur Chyawanprash", Category: "Wellness", Composition: "Amla & 40+ Ayurvedic Herbs", Manufacturer: "Dabur", PackSize: "500 g Jar", Description: "Daily immunity booster for the whole family.", Rack: "B-6", Batch: "DC500", Qty: 10, MRP: 245, SalePrice: 225, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-09", Name: "Omron HEM-7120 BP Monitor", Category: "Devices", Composition: "Automatic Digital Arm Monitor", Manufacturer: "Omron", PackSize: "1 Unit + Cuff", Description: "Clinically validated home blood pressure monitor.", Rack: "E-1", Batch: "OM712", Qty: 6, MRP: 2350, SalePrice: 2099, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-10", Name: "Accu-Chek Active Test Strips", Category: "Devices", Composition: "Blood Glucose Strips", Manufacturer: "Roche", PackSize: "Box of 50", Description: "Accurate sugar testing strips (demo near-expiry alert).", Rack: "E-2", Batch: "AC50E", Qty: 8, MRP: 999, SalePrice: 899, ExpiryDate: expSoon, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-11", Name: "Telma 40 Tablet", Category: "Chronic Care", Composition: "Telmisartan 40mg", Manufacturer: "Glenmark", PackSize: "Strip of 15", Description: "Prescription blood pressure medicine (Rx required).", Rack: "A-8", Batch: "TM40R", Qty: 30, MRP: 235, SalePrice: 212, ExpiryDate: expGood, RequiresRx: true, ShowInOTC: true, UpdatedAt: nowISO},
+		{ID: "MED-DEMO-12", Name: "Moov Pain Relief Cream", Category: "Wellness", Composition: "Wintergreen Oil & Turpentine", Manufacturer: "Reckitt", PackSize: "50 g Tube", Description: "Ayurvedic fast pain relief cream (demo low stock).", Rack: "B-5", Batch: "MV50L", Qty: 3, MRP: 189, SalePrice: 175, ExpiryDate: expGood, RequiresRx: false, ShowInOTC: true, UpdatedAt: nowISO},
+	}
+	s.meds = append(demoMeds, s.meds...)
+
+	demoOrders := []Order{
+		{ID: "ORD-DEMO-101", CustomerName: "Ramesh Sharma (Demo)", Phone: "919829000101", Address: "Ward 4, Main Market, Palsana", Notes: "Please send fast", Items: []OrderItem{{MedID: "MED-DEMO-02", Name: "Zandu Balm", PackSize: "25 ml", Qty: 1, MRP: 95, SalePrice: 88}, {MedID: "MED-DEMO-03", Name: "Parachute Coconut Oil", PackSize: "200 ml", Qty: 1, MRP: 99, SalePrice: 92}}, Subtotal: 180, DeliveryFee: 0, BillAmount: 180, PaymentMethod: "upi", PaymentStatus: "paid", PaymentID: "PAY-DEMO-101", UTR: "432198765432", Status: "billed", CreatedAt: nowISO, UpdatedAt: nowISO},
+		{ID: "ORD-DEMO-102", CustomerName: "Sunita Devi (Demo)", Phone: "919829000102", Address: "Near Bus Stand, Palsana", Notes: "Call before delivery", Items: []OrderItem{{MedID: "MED-DEMO-04", Name: "Himalaya Baby Shampoo", PackSize: "200 ml", Qty: 1, MRP: 185, SalePrice: 169}}, Subtotal: 169, DeliveryFee: 0, BillAmount: 169, PaymentMethod: "upi", PaymentStatus: "submitted", PaymentID: "PAY-DEMO-102", UTR: "432198765999", Status: "pending", CreatedAt: nowISO, UpdatedAt: nowISO},
+		{ID: "ORD-DEMO-103", CustomerName: "Mahesh Ji (Demo)", Phone: "919829000103", Address: "Station Road, Palsana", Notes: "Used DEMO10 coupon", Items: []OrderItem{{MedID: "MED-DEMO-08", Name: "Dabur Chyawanprash", PackSize: "500 g", Qty: 1, MRP: 245, SalePrice: 225}}, Subtotal: 225, DeliveryFee: 0, CouponCode: "DEMO10", DiscountAmount: 22.5, BillAmount: 202.5, PaymentMethod: "cod", PaymentStatus: "cod", Status: "delivered", CreatedAt: nowISO, UpdatedAt: nowISO},
+	}
+	s.orders = append(demoOrders, s.orders...)
+
+	vpa := s.settings.UpiVpa
+	if vpa == "" {
+		vpa = "demo@upi"
+	}
+	demoPays := []PaymentSession{
+		{ID: "PAY-DEMO-101", OrderID: "ORD-DEMO-101", CustomerName: "Ramesh Sharma (Demo)", Phone: "919829000101", Note: "Demo verified UPI", Amount: 180.00, UpiVpa: vpa, MerchantName: s.settings.ShopName, UTR: "432198765432", Status: "verified", VerifiedBy: "sms-auto", Reconciled: true, ExpiresAt: now.Add(10 * time.Minute).Unix(), CreatedAt: nowISO, UpdatedAt: nowISO},
+		{ID: "PAY-DEMO-102", OrderID: "ORD-DEMO-102", CustomerName: "Sunita Devi (Demo)", Phone: "919829000102", Note: "Demo UTR waiting verify", Amount: 169.00, UpiVpa: vpa, MerchantName: s.settings.ShopName, UTR: "432198765999", Status: "submitted", ExpiresAt: now.Add(10 * time.Minute).Unix(), CreatedAt: nowISO, UpdatedAt: nowISO},
+	}
+	s.payments = append(demoPays, s.payments...)
+
+	demoInbox := []UpiCreditLog{
+		{ID: "UPI-DEMO-101", UTR: "432198765432", Amount: 180.00, Sender: "Demo-SMS-Webhook", Snippet: "Rs. 180.00 credited to a/c via UPI Ref No 432198765432", MatchedOrderID: "ORD-DEMO-101", MatchedPayID: "PAY-DEMO-101", ReceivedAt: nowISO},
+	}
+	s.upiInbox = append(demoInbox, s.upiInbox...)
+
+	demoRefills := []RefillRecord{
+		{ID: "RF-DEMO-01", PatientName: "Shyam Lal Ji (Demo)", Phone: "919829000201", Condition: "BP / Sugar", Medicines: "Telma 40, Glycomet GP1", CycleDays: 30, LastFillDate: lastFill, NextDueDate: dueSoon, Active: true, CreatedAt: nowISO},
+		{ID: "RF-DEMO-02", PatientName: "Kamla Devi (Demo)", Phone: "919829000202", Condition: "Thyroid", Medicines: "Thyronorm 50mcg", CycleDays: 30, LastFillDate: lastFill, NextDueDate: dueOver, Active: true, CreatedAt: nowISO},
+	}
+	s.refills = append(demoRefills, s.refills...)
+
+	demoCoupons := []Coupon{
+		{Code: "DEMO10", Type: "percent", Value: 10, MinOrder: 100, MaxDiscount: 100, Active: true, UsedCount: 1, Note: "Demo 10% OFF"},
+		{Code: "DEMO50", Type: "flat", Value: 50, MinOrder: 300, MaxDiscount: 50, Active: true, UsedCount: 0, Note: "Demo ₹50 OFF"},
+	}
+	s.settings.Coupons = append(demoCoupons, s.settings.Coupons...)
+
+	enc := s.settings.EncryptionEnabled
+	_ = s.writeJSONFile("medicines.json", s.meds, enc)
+	_ = s.writeJSONFile("orders.json", s.orders, enc)
+	_ = s.writeJSONFile("payments.json", s.payments, enc)
+	_ = s.writeJSONFile("upi_inbox.json", s.upiInbox, enc)
+	_ = s.writeJSONFile("refills.json", s.refills, enc)
+	_ = s.writeJSONFile("settings.json", s.settings, enc)
+
+	return map[string]int{
+		"products": len(demoMeds),
+		"orders":   len(demoOrders),
+		"payments": len(demoPays),
+		"refills":  len(demoRefills),
+		"coupons":  len(demoCoupons),
+	}, nil
+}
+
+func (s *VaultStore) clearDemoLocked() int {
+	removed := 0
+	keepMeds := s.meds[:0]
+	for _, m := range s.meds {
+		if strings.HasPrefix(m.ID, "MED-DEMO-") {
+			removed++
+			continue
+		}
+		keepMeds = append(keepMeds, m)
+	}
+	s.meds = keepMeds
+
+	keepOrds := s.orders[:0]
+	for _, o := range s.orders {
+		if strings.HasPrefix(o.ID, "ORD-DEMO-") {
+			removed++
+			continue
+		}
+		keepOrds = append(keepOrds, o)
+	}
+	s.orders = keepOrds
+
+	keepPays := s.payments[:0]
+	for _, p := range s.payments {
+		if strings.HasPrefix(p.ID, "PAY-DEMO-") {
+			removed++
+			continue
+		}
+		keepPays = append(keepPays, p)
+	}
+	s.payments = keepPays
+
+	keepInbox := s.upiInbox[:0]
+	for _, c := range s.upiInbox {
+		if strings.HasPrefix(c.ID, "UPI-DEMO-") {
+			removed++
+			continue
+		}
+		keepInbox = append(keepInbox, c)
+	}
+	s.upiInbox = keepInbox
+
+	keepRefills := s.refills[:0]
+	for _, r := range s.refills {
+		if strings.HasPrefix(r.ID, "RF-DEMO-") {
+			removed++
+			continue
+		}
+		keepRefills = append(keepRefills, r)
+	}
+	s.refills = keepRefills
+
+	keepCoupons := s.settings.Coupons[:0]
+	for _, cp := range s.settings.Coupons {
+		if strings.HasPrefix(strings.ToUpper(cp.Code), "DEMO") {
+			removed++
+			continue
+		}
+		keepCoupons = append(keepCoupons, cp)
+	}
+	s.settings.Coupons = keepCoupons
+	return removed
+}
+
+func (s *VaultStore) ClearDemoData() (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	removed := s.clearDemoLocked()
+	enc := s.settings.EncryptionEnabled
+	_ = s.writeJSONFile("medicines.json", s.meds, enc)
+	_ = s.writeJSONFile("orders.json", s.orders, enc)
+	_ = s.writeJSONFile("payments.json", s.payments, enc)
+	_ = s.writeJSONFile("upi_inbox.json", s.upiInbox, enc)
+	_ = s.writeJSONFile("refills.json", s.refills, enc)
+	_ = s.writeJSONFile("settings.json", s.settings, enc)
+	return removed, nil
+}

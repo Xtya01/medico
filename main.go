@@ -141,6 +141,8 @@ func main() {
 	mux.HandleFunc("/api/admin/products/fetch-image", srv.requireAuth(srv.handleProductFetchImage))
 	mux.HandleFunc("/api/admin/help/chat", srv.requireAuth(srv.handleAdminHelpChat))
 	mux.HandleFunc("/api/admin/coupons", srv.requireAdminOnly(srv.handleAdminCoupons))
+	mux.HandleFunc("/api/admin/demo/load", srv.requireAdminOnly(srv.handleDemoLoad))
+	mux.HandleFunc("/api/admin/demo/clear", srv.requireAdminOnly(srv.handleDemoClear))
 
 	mux.HandleFunc("/api/admin/settings", srv.requireAdminOnly(srv.handleSettings))
 	mux.HandleFunc("/api/admin/invoice", srv.requireAuth(srv.handleAdminInvoice))
@@ -1521,4 +1523,30 @@ func (s *Server) handleAdminCoupons(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "coupons": list})
+}
+
+func (s *Server) handleDemoLoad(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	counts, err := s.store.LoadFullDemoPack()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "counts": counts})
+}
+
+func (s *Server) handleDemoClear(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	removed, err := s.store.ClearDemoData()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "removed": removed})
 }
