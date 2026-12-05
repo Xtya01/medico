@@ -33,7 +33,7 @@
   .chip-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .search-wrap { margin-top: 11px; position: relative; }
   .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
-  .search-wrap input { width: 100%; padding: 11px 14px 11px 40px; border-radius: 14px; border: none; font-size: 14px; outline: none; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+  .search-wrap input[type=text] { width: 100%; padding: 11px 14px 11px 42px !important; border-radius: 14px; border: 1px solid transparent; font-size: 14px; outline: none; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
 
   /* SLIDE-OUT SIDEBAR DRAWER */
   .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 60; backdrop-filter: blur(3px); }
@@ -115,7 +115,7 @@
   label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
   input[type=text], input[type=tel], textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; outline: none; }
   input:focus, textarea:focus { border-color: var(--primary); }
-  .pay-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .pay-opt { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-top: 8px; }
   .pay-card { border: 2px solid var(--border); border-radius: 13px; padding: 11px; cursor: pointer; text-align: center; transition: all .15s; }
   .pay-card.selected { border-color: var(--primary); background: var(--primary-soft); }
   .summary-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin: 12px 0; font-size: 13px; }
@@ -128,7 +128,20 @@
   [data-theme="dark"] .dock { background: rgba(17,24,39,0.95); border-color: #1f2937; }
   [data-theme="dark"] .search-wrap input, [data-theme="dark"] input, [data-theme="dark"] textarea { background: #0f172a; color: #f1f5f9; border-color: #334155; }
   [data-theme="dark"] .summary-box { background: #0f172a; border-color: #334155; }
+  .rx-upload-box { margin: 10px 0; padding: 12px; border: 1.5px dashed #0f766e; border-radius: 13px; background: #f0fdfa; }
+  .rx-upload-box input[type=file] { width: 100%; padding: 8px; border-radius: 10px; font-size: 12px; background: rgba(15,118,110,0.08); color: var(--ink); border: 1px solid var(--border); }
   [data-theme="dark"] .pimg-wrap { background: #1e293b; }
+  [data-theme="dark"] .rx-upload-box { background: rgba(15,118,110,0.14); border-color: #14b8a6; }
+  [data-theme="dark"] .rx-upload-box label { color: #5eead4 !important; }
+  [data-theme="dark"] .rx-upload-box input[type=file] { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+  [data-theme="dark"] .btn-ghost { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+  [data-theme="dark"] .close-x { background: #1e293b; color: #f1f5f9; }
+  [data-theme="dark"] .qty-row { background: #0f172a; border-color: #14b8a6; }
+  [data-theme="dark"] .qty-row button { background: rgba(20,184,166,0.18); color: #5eead4; }
+  [data-theme="dark"] .qty-row span { color: #f1f5f9; }
+  [data-theme="dark"] .pay-card { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+  [data-theme="dark"] .pay-card.selected { border-color: #14b8a6; background: rgba(15,118,110,0.22); }
+  [data-theme="dark"] .search-wrap input[type=text] { background: #0f172a; color: #f1f5f9; border-color: #334155; }
   .c-toast { position: fixed; top: 72px; right: 14px; z-index: 95; background: #065f46; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 24px rgba(0,0,0,0.3); display: none; }
 </style>
 </head>
@@ -263,7 +276,7 @@
     <div id="chkErr" class="err-box"></div>
     <div id="chkCartList"></div>
 
-    <div id="chkRxBox" style="margin:10px 0;padding:12px;border:1.5px dashed #0f766e;border-radius:13px;background:#f0fdfa;">
+    <div id="chkRxBox" class="rx-upload-box">
       <label for="rxFile" style="margin:0 0 6px;color:#0f766e;"><i class="fa-solid fa-camera"></i> <span data-i18n="rxUploadLbl">Upload Prescription Photo (Required for Rx items)</span></label>
       <input type="file" id="rxFile" accept="image/*" capture="environment">
       <div id="rxPreviewInfo" style="font-size:11px;color:#0f766e;margin-top:4px;font-weight:600;"></div>
