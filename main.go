@@ -342,17 +342,6 @@ func (s *Server) handleGatewayCreateOrder(w http.ResponseWriter, r *http.Request
 	if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
 		scheme = "http"
 	}
-	if !isOwner {
-		cfg.UpiWebhookToken = ""
-		cfg.GatewayApiKey = ""
-		cfg.GitWebhookSecret = ""
-		cfg.ImapAppPass = ""
-		cfg.GeminiApiKey = ""
-		todayAmt = 0
-		monthAmt = 0
-		payments = []PaymentSession{}
-		upiInbox = []UpiCreditLog{}
-	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":             true,
 		"payment_id":     p.ID,
@@ -817,6 +806,17 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if !isOwner {
+		cfg.UpiWebhookToken = ""
+		cfg.GatewayApiKey = ""
+		cfg.GitWebhookSecret = ""
+		cfg.ImapAppPass = ""
+		cfg.GeminiApiKey = ""
+		todayAmt = 0
+		monthAmt = 0
+		payments = []PaymentSession{}
+		upiInbox = []UpiCreditLog{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"stats": map[string]any{
 			"pending_orders":      pendingOrders,
