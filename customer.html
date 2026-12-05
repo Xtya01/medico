@@ -122,6 +122,14 @@
   .sum-row { display: flex; justify-content: space-between; margin: 5px 0; }
   .err-box { display: none; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; padding: 10px 12px; border-radius: 11px; font-size: 12px; margin-bottom: 10px; }
   .empty { text-align: center; padding: 38px 18px; color: var(--muted); background: #fff; border-radius: 18px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  [data-theme="dark"] { --bg: #0b1120; --card: #111827; --ink: #f1f5f9; --muted: #94a3b8; --border: #1f2937; --primary-soft: rgba(16,185,129,0.16); }
+  [data-theme="dark"] .drawer, [data-theme="dark"] .modal-card, [data-theme="dark"] .trust-pill, [data-theme="dark"] .cat, [data-theme="dark"] .empty { background: #111827; color: #f1f5f9; border-color: #1f2937; }
+  [data-theme="dark"] .rx-banner { background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%); border-color: #0f766e; }
+  [data-theme="dark"] .dock { background: rgba(17,24,39,0.95); border-color: #1f2937; }
+  [data-theme="dark"] .search-wrap input, [data-theme="dark"] input, [data-theme="dark"] textarea { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+  [data-theme="dark"] .summary-box { background: #0f172a; border-color: #334155; }
+  [data-theme="dark"] .pimg-wrap { background: #1e293b; }
+  .c-toast { position: fixed; top: 72px; right: 14px; z-index: 95; background: #065f46; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 24px rgba(0,0,0,0.3); display: none; }
 </style>
 </head>
 <body>
@@ -178,7 +186,7 @@
           </div>
         </div>
       </div>
-      <button class="chip-btn" id="langBtn" type="button" onclick="toggleLang()"><i class="fa-solid fa-globe"></i><span>English</span></button>
+      <div style="display:flex;gap:6px;align-items:center;"><button class="chip-btn" id="cThemeBtn" type="button" onclick="toggleStoreTheme()" style="padding:6px 10px;" title="Dark / Light"><i class="fa-solid fa-moon"></i></button><button class="chip-btn" id="langBtn" type="button" onclick="toggleLang()"><i class="fa-solid fa-globe"></i><span>English</span></button></div>
     </div>
     <div class="search-wrap">
       <i class="fa-solid fa-magnifying-glass"></i>
@@ -350,6 +358,21 @@ const CAT_ICONS = {
 let lang = "hi", info = null, catalog = [], activeCat = "All", cart = {}, payMethod = "upi", rxBlob = null;
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function applyStoreTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("medico_theme", t); } catch (e) {}
+  const b = document.getElementById("cThemeBtn");
+  if (b) b.innerHTML = t === "dark" ? '<i class="fa-solid fa-sun" style="color:#fde047;"></i>' : '<i class="fa-solid fa-moon"></i>';
+}
+function toggleStoreTheme() { applyStoreTheme((document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark"); }
+try { applyStoreTheme(localStorage.getItem("medico_theme") || "light"); } catch (e) {}
+function showStoreAlert(msg, isErr = false) {
+  const el = document.getElementById("cToast");
+  if (!el) return;
+  el.style.background = isErr ? "#991b1b" : "#065f46";
+  el.textContent = msg; el.style.display = "block";
+  setTimeout(() => el.style.display = "none", 2600);
+}
 function toggleLang() { lang = lang === "hi" ? "en" : "hi"; applyLang(); }
 function toggleDrawer(open) {
   document.getElementById("drawer").classList.toggle("open", open);
@@ -700,5 +723,6 @@ async function adminLogoutFromStore() {
 }
 init();
 </script>
+<div class="c-toast" id="cToast"></div>
 </body>
 </html>

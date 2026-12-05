@@ -21,6 +21,8 @@ import (
 
 type DeployStatus struct {
 	State       string `json:"state"` // idle, building, success, failed
+	Stage       string `json:"stage"` // idle, queued, fetching, building, swapping, restarting, failed
+	ErrorMsg    string `json:"error_msg,omitempty"`
 	Trigger     string `json:"trigger"`
 	Commit      string `json:"commit"`
 	StartedAt   string `json:"started_at"`
@@ -39,6 +41,7 @@ func NewAutoDeployer(store *VaultStore) *AutoDeployer {
 		store: store,
 		status: DeployStatus{
 			State: "idle",
+			Stage: "idle",
 		},
 	}
 }
@@ -68,6 +71,7 @@ func (d *AutoDeployer) TriggerAsync(trigger string) (bool, string) {
 	}
 	d.status = DeployStatus{
 		State:     "building",
+		Stage:     "queued",
 		Trigger:   trigger,
 		StartedAt: time.Now().Format(time.RFC3339),
 		Log:       fmt.Sprintf("[%s] Auto-build triggered (%s)...\n", time.Now().Format("15:04:05"), trigger),
@@ -76,6 +80,12 @@ func (d *AutoDeployer) TriggerAsync(trigger string) (bool, string) {
 
 	go d.runBuildPipeline()
 	return true, "build started"
+}
+
+func (d *AutoDeployer) setStage(st string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.status.Stage = st
 }
 
 func (d *AutoDeployer) appendLog(line string) {
@@ -91,6 +101,8 @@ func (d *AutoDeployer) failBuild(errMsg string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.status.State = "failed"
+	d.status.Stage = "failed"
+	d.status.ErrorMsg = errMsg
 	d.status.FinishedAt = time.Now().Format(time.RFC3339)
 	d.status.Log += fmt.Sprintf("\n[ERROR] %s\n", errMsg)
 }
@@ -123,6 +135,7 @@ func (d *AutoDeployer) runBuildPipeline() {
 	defer cancel()
 
 	// 1. Fetch & hard reset to GitHub branch
+	d.setStage("fetching")
 	d.appendLog(fmt.Sprintf("$ git fetch origin %s\n", branch))
 	if out, err := d.runCmd(ctx, repoDir, nil, "git", "fetch", "origin", branch); err != nil {
 		d.appendLog(out)
@@ -145,6 +158,7 @@ func (d *AutoDeployer) runBuildPipeline() {
 	commitHash := strings.TrimSpace(commitOut)
 
 	// 2. Compile with GOMAXPROCS=1 so 1 GB VPS never hits OOM
+	d.setStage("building")
 	tmpBin := binPath + ".new"
 	if err := os.MkdirAll(filepath.Dir(binPath), 0755); err != nil {
 		d.failBuild("mkdir binary dir failed: " + err.Error())
@@ -162,6 +176,7 @@ func (d *AutoDeployer) runBuildPipeline() {
 	}
 
 	// 3. Atomic swap binary
+	d.setStage("swapping")
 	if err := os.Chmod(tmpBin, 0755); err != nil {
 		_ = os.Remove(tmpBin)
 		d.failBuild("chmod failed: " + err.Error())
@@ -175,6 +190,7 @@ func (d *AutoDeployer) runBuildPipeline() {
 
 	d.mu.Lock()
 	d.status.State = "success"
+	d.status.Stage = "restarting"
 	d.status.Commit = commitHash
 	d.status.FinishedAt = time.Now().Format(time.RFC3339)
 	d.status.Log += fmt.Sprintf("\n[OK] Build %s swapped atomically! Restarting service in 2s...\n", commitHash)

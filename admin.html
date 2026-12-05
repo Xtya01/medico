@@ -147,6 +147,67 @@
   .cp-dock button.active { color: var(--brand); background: var(--brand-soft); }
   .cp-dock button.dock-pay { background: linear-gradient(135deg, #059669, #0f766e); color: #fff; transform: translateY(-4px); box-shadow: 0 6px 16px rgba(5,150,105,0.32); }
 
+
+  /* DARK THEME VARIABLES */
+  [data-theme="dark"] {
+    --bg: #0b1120; --surface: #111827; --surface-2: #1e293b;
+    --ink: #f1f5f9; --muted: #94a3b8; --border: #1f2937;
+    --brand-soft: rgba(16,185,129,0.16);
+    --shadow: 0 4px 20px rgba(0,0,0,0.35);
+  }
+  [data-theme="dark"] .topbar { background: rgba(11,17,32,0.88); }
+  [data-theme="dark"] .cp-dock { background: rgba(17,24,39,0.96); }
+  [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+  [data-theme="dark"] th { background: #1e293b; color: #cbd5e1; }
+  [data-theme="dark"] .btn-ghost { background: #1e293b; color: #e2e8f0; }
+  [data-theme="dark"] .nav-btn { color: #cbd5e1; }
+  [data-theme="dark"] .nav-btn:hover { background: #1e293b; color: #fff; }
+  [data-theme="dark"] .nav-cnt { background: #1e293b; color: #e2e8f0; }
+  [data-theme="dark"] .seg-bar { background: #1e293b; }
+  [data-theme="dark"] .seg-btn { color: #94a3b8; }
+  [data-theme="dark"] .seg-btn.active { background: #0f172a; color: #fff; }
+  [data-theme="dark"] .code-line, [data-theme="dark"] .faq-item, [data-theme="dark"] #helpChatBox { background: #0f172a !important; border-color: #334155 !important; }
+  [data-theme="dark"] .status-pill.open { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.4); color: #34d399; }
+  [data-theme="dark"] .status-pill.closed { background: rgba(220,38,38,0.18); border-color: rgba(220,38,38,0.4); color: #f87171; }
+  [data-theme="dark"] .login-card { background: #111827; color: #f1f5f9; }
+  [data-theme="dark"] .qr-standee { background: #111827; color: #f1f5f9; }
+
+  /* DEPLOY PIPELINE STEPPER & RED ERROR ALERTS */
+  .pipe-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 14px; }
+  @media(max-width:640px) { .pipe-steps { grid-template-columns: repeat(2, 1fr); } }
+  .p-step { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 5px; transition: all .2s; }
+  .p-step i { font-size: 15px; }
+  .p-step.running { border-color: #2563eb; background: rgba(37,99,235,0.1); color: #2563eb; }
+  .p-step.done { border-color: #16a34a; background: rgba(22,163,74,0.1); color: #16a34a; }
+  .p-step.failed { border-color: #dc2626; background: rgba(220,38,38,0.14); color: #dc2626; }
+  .alert-banner { display: none; border-radius: 13px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; font-weight: 600; align-items: flex-start; gap: 10px; }
+  .alert-banner.err { display: flex; background: #fef2f2; border: 1.5px solid #fca5a5; color: #b91c1c; }
+  .alert-banner.ok { display: flex; background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; }
+  [data-theme="dark"] .alert-banner.err { background: rgba(220,38,38,0.16); border-color: #dc2626; color: #fca5a5; }
+  [data-theme="dark"] .alert-banner.ok { background: rgba(16,185,129,0.16); border-color: #10b981; color: #6ee7b7; }
+  .log-err { color: #f87171; font-weight: 700; }
+  .log-ok { color: #34d399; font-weight: 700; }
+  .log-cmd { color: #38bdf8; }
+
+  /* NOTIFICATION STACK & BELL DROPDOWN */
+  .toast-stack { position: fixed; top: 68px; right: 16px; z-index: 90; display: flex; flex-direction: column; gap: 8px; max-width: 340px; width: calc(100vw - 32px); pointer-events: none; }
+  .toast-item { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,0.22); animation: fadeIn .18s ease; border: 1px solid transparent; }
+  .toast-item.info { background: #0f172a; color: #fff; border-color: #334155; }
+  .toast-item.success { background: #065f46; color: #ecfdf5; border-color: #10b981; }
+  .toast-item.error { background: #991b1b; color: #fef2f2; border-color: #ef4444; }
+  .toast-item.warn { background: #92400e; color: #fffbeb; border-color: #f59e0b; }
+  .notif-wrap { position: relative; }
+  .notif-badge { position: absolute; top: -4px; right: -4px; background: #dc2626; color: #fff; font-size: 9px; font-weight: 800; min-width: 16px; height: 16px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .notif-panel { display: none; position: absolute; top: 42px; right: 0; width: 320px; max-width: 90vw; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 45px rgba(0,0,0,0.22); z-index: 80; overflow: hidden; }
+  .notif-panel.open { display: block; }
+  .notif-hdr { padding: 11px 14px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .notif-list { max-height: 310px; overflow-y: auto; }
+  .notif-row { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .notif-row:hover { background: var(--surface-2); }
+  .notif-row.err i { color: #dc2626; }
+  .notif-row.warn i { color: #d97706; }
+  .notif-row.ok i { color: #059669; }
+
   @media print { .sidebar, .topbar, .cp-dock, .no-print { display: none !important; } .main-area { margin-left: 0 !important; } body { background: #fff; } }
 </style>
 </head>
@@ -211,6 +272,14 @@
         </div>
         <div class="tb-right">
           <button class="status-pill open" id="topStorePill" onclick="quickToggleStore()"><i class="fa-solid fa-circle" style="font-size:8px;"></i><span>Store Open</span></button>
+          <button class="btn btn-ghost btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Dark / Light Theme"><i class="fa-solid fa-moon"></i></button>
+          <div class="notif-wrap">
+            <button class="btn btn-ghost btn-sm" id="notifBellBtn" onclick="toggleNotifPanel()" title="Alerts & Notifications"><i class="fa-solid fa-bell"></i><span class="notif-badge" id="notifBadge">0</span></button>
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-hdr"><span><i class="fa-solid fa-bell" style="color:#0f766e;"></i> Live Alerts</span><button class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:11px;" onclick="toggleNotifPanel(false)">Close</button></div>
+              <div class="notif-list" id="notifList"></div>
+            </div>
+          </div>
           <button class="btn btn-ghost btn-sm" onclick="switchTab('help','Help Center & Admin Chat')" title="Help & FAQ"><i class="fa-solid fa-circle-question"></i></button>
           <button class="btn btn-ghost btn-sm" onclick="loadDashboard()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
         </div>
@@ -660,11 +729,19 @@
             </div>
             <div class="card">
               <div class="card-hdr">
-                <strong><i class="fa-solid fa-terminal"></i> Live Build Log</strong>
+                <strong><i class="fa-solid fa-diagram-project" style="color:#0f766e;"></i> Build Pipeline &amp; Live Log</strong>
                 <div style="display:flex;gap:6px;">
                   <button class="btn btn-ghost btn-sm" type="button" onclick="copyText('deployLogBox')"><i class="fa-regular fa-copy"></i> Copy Log</button>
                   <button class="btn btn-ghost btn-sm" type="button" onclick="pollDeployStatus()"><i class="fa-solid fa-rotate"></i> Refresh</button>
                 </div>
+              </div>
+              <div id="deployAlertBox" class="alert-banner"></div>
+              <div class="pipe-steps" id="pipeSteps">
+                <div class="p-step" id="ps-queued"><i class="fa-solid fa-clock"></i><span>1. Scheduled</span></div>
+                <div class="p-step" id="ps-fetching"><i class="fa-brands fa-git-alt"></i><span>2. Git Fetch</span></div>
+                <div class="p-step" id="ps-building"><i class="fa-solid fa-hammer"></i><span>3. Go Build</span></div>
+                <div class="p-step" id="ps-swapping"><i class="fa-solid fa-arrows-rotate"></i><span>4. Swap Bin</span></div>
+                <div class="p-step" id="ps-restarting"><i class="fa-solid fa-rocket"></i><span>5. Live Restart</span></div>
               </div>
               <div class="log-box" id="deployLogBox">No builds triggered yet.</div>
             </div>
@@ -794,13 +871,77 @@
 </div>
 
 <div class="modal" id="imgModal" onclick="this.style.display='none'"><img id="modalImg" alt="Prescription"></div>
-<div class="toast" id="toast"></div>
+<div class="toast-stack" id="toastStack"></div>
 
 <script>
 let state = { orders: [], payments: [], upi_inbox: [], refills: [], medicines: [], settings: {}, deploy: {}, stats: {}, imap_status: {} };
 let deployPoller = null;
 
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2800); }
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("medico_theme", t); } catch (e) {}
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) btn.innerHTML = t === "dark" ? '<i class="fa-solid fa-sun" style="color:#fbbf24;"></i>' : '<i class="fa-solid fa-moon"></i>';
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  applyTheme(cur === "dark" ? "light" : "dark");
+}
+(function() {
+  let saved = "light";
+  try { saved = localStorage.getItem("medico_theme") || "light"; } catch (e) {}
+  applyTheme(saved);
+})();
+
+function toast(msg, type = "") {
+  const m = String(msg || "");
+  if (!type) {
+    const l = m.toLowerCase();
+    if (l.includes("error") || l.includes("fail") || l.includes("wrong") || l.includes("reject") || l.includes("delete")) type = "error";
+    else if (l.includes("warn") || l.includes("select") || l.includes("paste") || l.includes("enter")) type = "warn";
+    else if (l.includes("save") || l.includes("verif") || l.includes("copied") || l.includes("created") || l.includes("import") || l.includes("success") || l.includes("added") || l.includes("updated") || l.includes("reconcil")) type = "success";
+    else type = "info";
+  }
+  const icons = { success: "fa-circle-check", error: "fa-circle-exclamation", warn: "fa-triangle-exclamation", info: "fa-circle-info" };
+  const stack = document.getElementById("toastStack");
+  const el = document.createElement("div");
+  el.className = "toast-item " + type;
+  el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}" style="margin-top:2px;"></i><span style="flex:1;">${esc(m)}</span><button style="background:none;border:none;color:inherit;cursor:pointer;opacity:.8;" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+  stack.appendChild(el);
+  setTimeout(() => { if (el.parentElement) el.remove(); }, type === "error" ? 5500 : 3200);
+}
+
+function toggleNotifPanel(force) {
+  const p = document.getElementById("notifPanel");
+  p.classList.toggle("open", force === undefined ? !p.classList.contains("open") : force);
+}
+document.addEventListener("click", e => {
+  const p = document.getElementById("notifPanel");
+  const b = document.getElementById("notifBellBtn");
+  if (p && p.classList.contains("open") && !p.contains(e.target) && !b.contains(e.target)) p.classList.remove("open");
+});
+
+function renderNotifications() {
+  const st = state.stats || {}, dep = state.deploy || {};
+  const alerts = [];
+  if (dep.state === "failed") alerts.push({ type: "err", ico: "fa-circle-exclamation", txt: "GitHub Build Failed: " + (dep.error_msg || "Check build log"), tab: "deploy" });
+  if (st.pending_payments > 0) alerts.push({ type: "warn", ico: "fa-qrcode", txt: `${st.pending_payments} UPI payment(s) pending verification`, tab: "payments" });
+  if (st.pending_orders > 0) alerts.push({ type: "ok", ico: "fa-bag-shopping", txt: `${st.pending_orders} active order(s) need attention`, tab: "orders" });
+  if (st.expiring_meds > 0) alerts.push({ type: "err", ico: "fa-triangle-exclamation", txt: `${st.expiring_meds} medicine(s) expiring within 60 days`, tab: "meds" });
+  if (st.due_refills > 0) alerts.push({ type: "warn", ico: "fa-calendar-check", txt: `${st.due_refills} patient refill(s) due within 3 days`, tab: "refills" });
+  if (state.settings && !state.settings.upi_vpa) alerts.push({ type: "warn", ico: "fa-gear", txt: "Merchant UPI VPA not set in Settings & Vault", tab: "settings" });
+
+  const badge = document.getElementById("notifBadge");
+  if (alerts.length) { badge.textContent = String(alerts.length); badge.style.display = "flex"; }
+  else badge.style.display = "none";
+
+  const list = document.getElementById("notifList");
+  list.innerHTML = alerts.length ? alerts.map(a => `
+    <div class="notif-row ${a.type}" onclick="toggleNotifPanel(false);switchTab('${a.tab}')">
+      <i class="fa-solid ${a.ico}" style="margin-top:2px;"></i>
+      <div>${esc(a.txt)}</div>
+    </div>`).join("") : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;"><i class="fa-solid fa-check-circle" style="color:#059669;"></i> All clear — koi pending alert nahi hai!</div>';
+}
 function copyText(id, isInput = false) { const el = document.getElementById(id); navigator.clipboard.writeText(isInput ? el.value : el.textContent).then(() => toast("Copied!")); }
 function cleanPhone(p) { let d = String(p || "").replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
@@ -975,7 +1116,7 @@ async function loadDashboard() {
     document.getElementById("setGitSecret").value = s.git_webhook_secret || "";
     if (data.deploy) renderDeployStatus(data.deploy);
 
-    renderOverviewFeeds(); renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderCategoryControls(); renderMeds();
+    renderOverviewFeeds(); renderOrders(); renderPayments(); renderUpiInbox(); renderRefills(); renderCategoryControls(); renderMeds(); renderNotifications();
   } catch (e) {}
 }
 
@@ -1518,11 +1659,54 @@ document.getElementById("medForm").addEventListener("submit", async e => {
 });
 async function deleteMed(id) { if (!confirm("Delete product?")) return; await api("/api/admin/medicines/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }); loadDashboard(); }
 
+let lastDeployState = "";
 function renderDeployStatus(d) {
   const badge = document.getElementById("deployStateBadge");
-  badge.textContent = d.state + (d.commit ? " (" + d.commit + ")" : "");
+  const stg = d.stage || d.state || "idle";
+  badge.textContent = (d.state === "building" ? "running: " + stg : d.state) + (d.commit ? " (" + d.commit + ")" : "");
   badge.className = "tag " + (d.state === "success" ? "tag-done" : d.state === "failed" ? "tag-red" : d.state === "building" ? "tag-pending" : "tag-billed");
-  if (d.log) document.getElementById("deployLogBox").textContent = d.log;
+
+  const order = ["queued", "fetching", "building", "swapping", "restarting"];
+  const curIdx = order.indexOf(stg);
+  order.forEach((step, idx) => {
+    const el = document.getElementById("ps-" + step);
+    if (!el) return;
+    el.className = "p-step";
+    if (d.state === "success") el.classList.add("done");
+    else if (d.state === "failed") {
+      if (idx < Math.max(curIdx, 2)) el.classList.add("done");
+      else if (idx === Math.max(curIdx, 2)) el.classList.add("failed");
+    } else if (d.state === "building") {
+      if (idx < curIdx) el.classList.add("done");
+      else if (idx === curIdx) el.classList.add("running");
+    }
+  });
+
+  const alertBox = document.getElementById("deployAlertBox");
+  if (d.state === "failed") {
+    alertBox.className = "alert-banner err";
+    alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation" style="font-size:17px;margin-top:2px;"></i><div><strong>Build Failed!</strong><div style="font-size:12px;margin-top:2px;">${esc(d.error_msg || "See red error lines in build log below.")}</div></div>`;
+    if (lastDeployState && lastDeployState !== "failed") toast("Auto-Deploy Build Failed! Check red log.", "error");
+  } else if (d.state === "success") {
+    alertBox.className = "alert-banner ok";
+    alertBox.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size:17px;margin-top:2px;"></i><div><strong>Deploy Successful (${esc(d.commit || "live")})!</strong><div style="font-size:12px;margin-top:2px;">Service restarted cleanly with latest GitHub build.</div></div>`;
+    if (lastDeployState && lastDeployState !== "success") toast("Deploy succeeded! Live server updated.", "success");
+  } else {
+    alertBox.className = "alert-banner";
+    alertBox.innerHTML = "";
+  }
+  lastDeployState = d.state;
+
+  if (d.log) {
+    const htmlLog = d.log.split("\n").map(line => {
+      const e = esc(line);
+      if (line.includes("[ERROR]") || line.includes("error:") || line.includes(".go:")) return `<span class="log-err">${e}</span>`;
+      if (line.includes("[OK]")) return `<span class="log-ok">${e}</span>`;
+      if (line.startsWith("$ ")) return `<span class="log-cmd">${e}</span>`;
+      return e;
+    }).join("\n");
+    document.getElementById("deployLogBox").innerHTML = htmlLog;
+  }
 }
 async function pollDeployStatus() {
   try {

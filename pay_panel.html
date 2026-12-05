@@ -100,6 +100,12 @@
   .pp-dock button, .pp-dock a { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border-radius: 10px; font-size: 10px; font-weight: 700; cursor: pointer; text-decoration: none; }
   .pp-dock i { font-size: 17px; }
   .pp-dock .active { color: #059669; background: #ecfdf5; }
+  [data-theme="dark"] { --page: #0b1120; --card: #111827; --ink: #f1f5f9; --muted: #94a3b8; --border: #1f2937; }
+  [data-theme="dark"] .topbar, [data-theme="dark"] .pp-dock { background: rgba(17,24,39,0.95); }
+  [data-theme="dark"] input, [data-theme="dark"] select { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+  [data-theme="dark"] th { background: #1e293b; color: #cbd5e1; }
+  [data-theme="dark"] .btn-ghost, [data-theme="dark"] .code-line { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+  [data-theme="dark"] .login-card { background: #111827; color: #f1f5f9; }
 </style>
 </head>
 <body>
@@ -154,7 +160,7 @@
         </div>
         <div style="display:flex;gap:8px;">
           <a class="btn btn-ghost btn-sm" href="/cp"><i class="fa-solid fa-sliders"></i> Store CP</a>
-          <button class="btn btn-primary btn-sm" onclick="loadPanel()"><i class="fa-solid fa-rotate"></i></button>
+          <button class="btn btn-ghost btn-sm" id="ppThemeBtn" onclick="togglePpTheme()"><i class="fa-solid fa-moon"></i></button><button class="btn btn-primary btn-sm" onclick="loadPanel()"><i class="fa-solid fa-rotate"></i></button>
         </div>
       </div>
 
@@ -289,6 +295,9 @@
 
 <script>
 let state = { payments: [], upi_inbox: [], settings: {}, stats: {}, imap_status: {} };
+function applyPpTheme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("medico_theme", t); } catch (e) {} const b = document.getElementById("ppThemeBtn"); if (b) b.innerHTML = t === "dark" ? '<i class="fa-solid fa-sun" style="color:#fbbf24;"></i>' : '<i class="fa-solid fa-moon"></i>'; }
+function togglePpTheme() { applyPpTheme((document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark"); }
+try { applyPpTheme(localStorage.getItem("medico_theme") || "light"); } catch (e) {}
 function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 3000); }
 function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => toast("Copied!")); }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }

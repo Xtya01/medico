@@ -69,6 +69,8 @@
   .redir-pill { font-size: 12px; font-weight: 600; color: #0f766e; background: #ecfdf5; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px; }
   .err-msg { display: none; background: #fef2f2; color: var(--err); border: 1px solid #fecaca; padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px; }
   .foot-trust { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; }
+  [data-theme="dark"] { --card: #111827; --ink: #f1f5f9; --muted: #94a3b8; --border: #1f2937; }
+  [data-theme="dark"] .qr-stage, [data-theme="dark"] .vpa-row, [data-theme="dark"] details.utr-drawer, [data-theme="dark"] .receipt, [data-theme="dark"] .utr-input { background: #0f172a; color: #f1f5f9; border-color: #334155; }
 </style>
 </head>
 <body>
@@ -353,6 +355,7 @@ async function submitUTR() {
   }
 }
 
+try { document.documentElement.setAttribute("data-theme", localStorage.getItem("medico_theme") || "light"); } catch (e) {}
 initPay();
 </script>
 </body>

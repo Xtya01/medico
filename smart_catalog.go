@@ -480,42 +480,42 @@ func localMedicoHelpAnswer(q string, cfg ShopSettings) string {
 	l := strings.ToLower(q)
 	switch {
 	case strings.Contains(l, "upi") || strings.Contains(l, "payment") || strings.Contains(l, "webhook") || strings.Contains(l, "macrodroid") || strings.Contains(l, "fail"):
-		return "UPI Setup & Fix:
+		return `UPI Setup & Fix:
 1) Settings & Vault mein apna Merchant UPI ID (PhonePe/Paytm/GPay Business) save karein.
 2) Auto-Verify ke liye MeeraPay -> Dual Auto-Verify mein Android SMS Forwarder URL copy karke MacroDroid/SMS Forwarder app mein POST karein, ya Channel 2 (Gmail IMAP) ON karein.
-3) Agar kisi customer ka direct App button risk-policy se fail ho, to checkout page par 'Save QR' dabakar PhonePe/GPay/Paytm -> Scan from Gallery se pay karne ko bolein."
+3) Agar kisi customer ka direct App button risk-policy se fail ho, to checkout page par "Save QR" dabakar PhonePe/GPay/Paytm -> Scan from Gallery se pay karne ko bolein.`
 	case strings.Contains(l, "imap") || strings.Contains(l, "gmail") || strings.Contains(l, "email"):
-		return "24x7 Gmail IMAP Setup:
+		return `24x7 Gmail IMAP Setup:
 1) Apne Google Account -> Security -> 2-Step Verification ON karein.
-2) 'App Passwords' search karke 16-character password generate karein.
-3) MeeraPay -> Dual Auto-Verify -> Channel 2 mein imap.gmail.com:993, apna Gmail aur 16-char App Password save karke toggle ON kar dein. Phone band hone par bhi bank credit emails se auto-verify chalega."
+2) App Passwords search karke 16-character password generate karein.
+3) MeeraPay -> Dual Auto-Verify -> Channel 2 mein imap.gmail.com:993, apna Gmail aur 16-char App Password save karke toggle ON kar dein. Phone band hone par bhi bank credit emails se auto-verify chalega.`
 	case strings.Contains(l, "csv") || strings.Contains(l, "bulk") || strings.Contains(l, "excel"):
-		return "Bulk Product Import:
+		return `Bulk Product Import:
 1) Products & Stock -> Bulk Products Entry tab kholein.
-2) 'Sample CSV' download karke Excel/Google Sheets mein products bharein (14th column mein optional https:// ImageURL bhi daal sakte hain).
-3) CSV upload karein ya direct rows paste karke 'Import All Products' daba dein."
+2) Sample CSV download karke Excel/Google Sheets mein products bharein (14th column mein optional https:// ImageURL bhi daal sakte hain).
+3) CSV upload karein ya direct rows paste karke Import All Products daba dein.`
 	case strings.Contains(l, "photo") || strings.Contains(l, "image") || strings.Contains(l, "ai") || strings.Contains(l, "gemini") || strings.Contains(l, "barcode"):
-		return "Product Photo & AI Scan:
-1) Free Barcode/Name lookup ke liye 'Auto-Find Photo' mein barcode ya naam likhein (no API key needed).
-2) Camera se photo khinch kar auto-fill ke liye Settings & Vault mein free Google AI Studio (Gemini) API Key save karein, fir Products -> 'AI Photo Scan' dabakar photo lein."
+		return `Product Photo & AI Scan:
+1) Free Barcode/Name lookup ke liye Auto-Find Photo mein barcode ya naam likhein (no API key needed).
+2) Camera se photo khinch kar auto-fill ke liye Settings & Vault mein free Google AI Studio (Gemini) API Key save karein, fir Products -> AI Photo Scan dabakar photo lein.`
 	case strings.Contains(l, "pin") || strings.Contains(l, "password") || strings.Contains(l, "backup") || strings.Contains(l, "database") || strings.Contains(l, "vault"):
-		return "Database, PIN & Backup:
+		return `Database, PIN & Backup:
 1) Saara data /opt/medico/data/ mein AES-256-GCM encrypted JSON files mein safe rehta hai.
 2) Admin PIN change karne ke liye Settings & Vault -> New Admin PIN daal kar Save Profile karein.
-3) Backup (.zip) button se kabhi bhi full backup download ya Restore (.zip) se wapas restore kar sakte hain."
+3) Backup (.zip) button se kabhi bhi full backup download ya Restore (.zip) se wapas restore kar sakte hain.`
 	case strings.Contains(l, "deploy") || strings.Contains(l, "github") || strings.Contains(l, "update") || strings.Contains(l, "rebuild"):
-		return "GitHub Auto-Deploy:
+		return `GitHub Auto-Deploy:
 1) Nayi files GitHub repo (main branch) par upload karein.
-2) /cp -> GitHub Auto-Deploy tab mein 'Pull & Rebuild' dabayein (ya Webhook ON karein) — 10 second mein binary build hokar live restart ho jayegi, data safe rahega."
+2) /cp -> GitHub Auto-Deploy tab mein Pull & Rebuild dabayein (ya Webhook ON karein) - 10 second mein binary build hokar live restart ho jayegi, data safe rahega.`
 	case strings.Contains(l, "category") || strings.Contains(l, "cat"):
-		return "Category Manager:
-Products & Stock -> Category Manager tab mein nayi category (jaise Ayurveda, Surgical, Skin Care) add, rename ya delete kar sakte hain. Ye automatically storefront par bhi sync ho jati hain."
+		return `Category Manager:
+Products & Stock -> Category Manager tab mein nayi category (jaise Ayurveda, Surgical, Skin Care) add, rename ya delete kar sakte hain. Ye automatically storefront par bhi sync ho jati hain.`
 	default:
-		return "Main aapki Medico CP mein madad ke liye ready hoon! Aap mujhse in topics par pooch sakte hain:
+		return `Main aapki Medico CP mein madad ke liye ready hoon! Aap mujhse in topics par pooch sakte hain:
 - UPI Auto-Verify & Risk-Policy Fix
 - 24x7 Gmail IMAP App Password setup
 - AI Photo Scan / Barcode Auto-Image / Bulk CSV
 - Category Manager, PIN Change, Backup & GitHub Auto-Deploy
-(Tip: Settings mein free Gemini API Key daalne par main full AI mode mein bhi jawab dunga!)"
+(Tip: Settings mein free Gemini API Key daalne par main full AI mode mein bhi jawab dunga!)`
 	}
 }
