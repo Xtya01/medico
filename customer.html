@@ -294,6 +294,11 @@
         </div>
       </div>
 
+      <div id="couponRow" style="display:flex;gap:8px;margin-top:10px;">
+        <input type="text" id="couponInput" placeholder="Promo / Coupon Code (optional)" style="text-transform:uppercase;">
+        <button class="btn btn-ghost" type="button" onclick="applyCoupon()" style="white-space:nowrap;"><i class="fa-solid fa-tag"></i> Apply</button>
+      </div>
+      <div id="couponMsg" style="font-size:12px;margin-top:4px;font-weight:700;"></div>
       <div class="summary-box" id="chkSummary"></div>
       <button class="btn btn-primary btn-full" id="placeOrderBtn" type="submit" style="padding:13px;font-size:15px;"><i class="fa-solid fa-check-circle"></i> <span data-i18n="placeBtn">Place Order</span></button>
     </form>
@@ -355,7 +360,7 @@ const CAT_ICONS = {
   "Baby Care": "fa-baby", "Personal Care": "fa-pump-soap", "Devices": "fa-stethoscope", "Chronic Care": "fa-capsules"
 };
 
-let lang = "hi", info = null, catalog = [], activeCat = "All", cart = {}, payMethod = "upi", rxBlob = null;
+let lang = "hi", info = null, catalog = [], activeCat = "All", cart = {}, payMethod = "upi", rxBlob = null, appliedCoupon = null;
 
 function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 function applyStoreTheme(t) {
@@ -476,7 +481,8 @@ function calcTotals() {
   if (subtotal > 0 && info && info.delivery_fee > 0) {
     if (!info.free_delivery_above || subtotal < info.free_delivery_above) delFee = info.delivery_fee;
   }
-  return { count, subtotal, delFee, total: subtotal + delFee, needsRx };
+  const disc = (appliedCoupon && subtotal > 0) ? Math.min(Number(appliedCoupon.discount || 0), subtotal) : 0;
+  return { count, subtotal, delFee, disc, total: Math.max(0, subtotal + delFee - disc), needsRx };
 }
 
 function updateDockCart() {
@@ -519,6 +525,24 @@ function openDetail(id) {
   document.getElementById("detailModal").style.display = "flex";
 }
 
+async function applyCoupon() {
+  const code = (document.getElementById("couponInput").value || "").trim().toUpperCase();
+  const msg = document.getElementById("couponMsg");
+  const t = calcTotals();
+  if (!code) { appliedCoupon = null; msg.textContent = ""; openCheckout(false); return; }
+  try {
+    const res = await fetch("/api/public/coupon/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, subtotal: t.subtotal }) });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Invalid coupon");
+    appliedCoupon = { code: d.code, discount: d.discount };
+    msg.style.color = "#16a34a"; msg.textContent = `Applied ${d.code}! You saved ₹${Number(d.discount).toFixed(2)}`;
+    openCheckout(false);
+  } catch (e) {
+    appliedCoupon = null;
+    msg.style.color = "#dc2626"; msg.textContent = e.message;
+    openCheckout(false);
+  }
+}
 function selectPay(mode) {
   payMethod = mode;
   document.getElementById("optUpi").classList.toggle("selected", mode === "upi");
@@ -548,6 +572,7 @@ function openCheckout(focusRx) {
   document.getElementById("chkSummary").innerHTML = t.total > 0
     ? `<div class="sum-row"><span>Subtotal</span><span>₹${t.subtotal.toFixed(2)}</span></div>
        <div class="sum-row"><span>Delivery</span><span>${t.delFee > 0 ? "₹" + t.delFee.toFixed(2) : "FREE"}</span></div>
+       ${t.disc > 0 ? `<div class="sum-row" style="color:#16a34a;font-weight:700;"><span>Coupon (${esc(appliedCoupon.code)})</span><span>-₹${t.disc.toFixed(2)}</span></div>` : ""}
        <div class="sum-row" style="font-weight:800;font-size:15px;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;"><span>Total Payable</span><span>₹${t.total.toFixed(2)}</span></div>`
     : `<div style="color:#475569;"><i class="fa-solid fa-circle-info" style="color:#0f766e;"></i> Prescription order: Pharmacist will check parchi and send exact bill &amp; UPI link on WhatsApp.</div>`;
 
@@ -609,6 +634,7 @@ document.getElementById("checkoutForm").addEventListener("submit", async e => {
   fd.append("notes", document.getElementById("cNotes").value.trim());
   fd.append("payment_method", payMethod);
   fd.append("items", JSON.stringify(items));
+  if (appliedCoupon && appliedCoupon.code) fd.append("coupon_code", appliedCoupon.code);
   if (rxBlob) fd.append("prescription", rxBlob, "rx.jpg");
 
   try {

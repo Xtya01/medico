@@ -97,6 +97,7 @@ func main() {
 	mux.HandleFunc("/api/public/product-img/", srv.handleProductImage)
 	mux.HandleFunc("/api/public/order", srv.handleCreateOrder)
 	mux.HandleFunc("/api/public/order/track", srv.handleTrackOrder)
+	mux.HandleFunc("/api/public/coupon/validate", srv.handleValidateCoupon)
 	mux.HandleFunc("/api/public/pay/status", srv.handlePayStatus)
 	mux.HandleFunc("/api/public/pay/stream", srv.handlePayStream)
 	mux.HandleFunc("/api/public/pay/utr", srv.handlePaySubmitUTR)
@@ -117,13 +118,13 @@ func main() {
 	mux.HandleFunc("/api/admin/orders", srv.requireAuth(srv.handleOrders))
 	mux.HandleFunc("/api/admin/orders/update", srv.requireAuth(srv.handleOrderUpdate))
 	mux.HandleFunc("/api/admin/orders/paylink", srv.requireAuth(srv.handleOrderPayLink))
-	mux.HandleFunc("/api/admin/orders/delete", srv.requireAuth(srv.handleOrderDelete))
+	mux.HandleFunc("/api/admin/orders/delete", srv.requireAdminOnly(srv.handleOrderDelete))
 	mux.HandleFunc("/api/admin/prescription/", srv.requireAuth(srv.handlePrescriptionImage))
 
 	mux.HandleFunc("/api/admin/payments", srv.requireAuth(srv.handlePayments))
 	mux.HandleFunc("/api/admin/payments/create", srv.requireAuth(srv.handleAdminCreatePayLink))
-	mux.HandleFunc("/api/admin/payments/verify", srv.requireAuth(srv.handlePaymentVerify))
-	mux.HandleFunc("/api/admin/payments/reconcile", srv.requireAuth(srv.handlePaymentReconcile))
+	mux.HandleFunc("/api/admin/payments/verify", srv.requireAdminOnly(srv.handlePaymentVerify))
+	mux.HandleFunc("/api/admin/payments/reconcile", srv.requireAdminOnly(srv.handlePaymentReconcile))
 	mux.HandleFunc("/api/admin/upi/test", srv.requireAuth(srv.handleAdminTestUpiWebhook))
 
 	mux.HandleFunc("/api/admin/refills", srv.requireAuth(srv.handleRefills))
@@ -133,22 +134,23 @@ func main() {
 	mux.HandleFunc("/api/admin/medicines", srv.requireAuth(srv.handleMedicines))
 	mux.HandleFunc("/api/admin/medicines/upload", srv.requireAuth(srv.handleProductUpload))
 	mux.HandleFunc("/api/admin/medicines/bulk", srv.requireAuth(srv.handleMedicinesBulk))
-	mux.HandleFunc("/api/admin/medicines/delete", srv.requireAuth(srv.handleMedicineDelete))
-	mux.HandleFunc("/api/admin/categories", srv.requireAuth(srv.handleCategories))
+	mux.HandleFunc("/api/admin/medicines/delete", srv.requireAdminOnly(srv.handleMedicineDelete))
+	mux.HandleFunc("/api/admin/categories", srv.requireAdminOnly(srv.handleCategories))
 	mux.HandleFunc("/api/admin/ai/scan-product", srv.requireAuth(srv.handleAIScanProduct))
 	mux.HandleFunc("/api/admin/products/lookup", srv.requireAuth(srv.handleProductLookup))
 	mux.HandleFunc("/api/admin/products/fetch-image", srv.requireAuth(srv.handleProductFetchImage))
 	mux.HandleFunc("/api/admin/help/chat", srv.requireAuth(srv.handleAdminHelpChat))
+	mux.HandleFunc("/api/admin/coupons", srv.requireAdminOnly(srv.handleAdminCoupons))
 
-	mux.HandleFunc("/api/admin/settings", srv.requireAuth(srv.handleSettings))
+	mux.HandleFunc("/api/admin/settings", srv.requireAdminOnly(srv.handleSettings))
 	mux.HandleFunc("/api/admin/invoice", srv.requireAuth(srv.handleAdminInvoice))
 	mux.HandleFunc("/api/admin/medicines/seed", srv.requireAuth(srv.handleSeedCatalog))
-	mux.HandleFunc("/api/admin/backup", srv.requireAuth(srv.handleBackupDownload))
-	mux.HandleFunc("/api/admin/restore", srv.requireAuth(srv.handleBackupRestore))
+	mux.HandleFunc("/api/admin/backup", srv.requireAdminOnly(srv.handleBackupDownload))
+	mux.HandleFunc("/api/admin/restore", srv.requireAdminOnly(srv.handleBackupRestore))
 
 	// Auto-Deploy Control Panel APIs
 	mux.HandleFunc("/api/admin/deploy/status", srv.requireAuth(srv.handleDeployStatus))
-	mux.HandleFunc("/api/admin/deploy/trigger", srv.requireAuth(srv.handleDeployTrigger))
+	mux.HandleFunc("/api/admin/deploy/trigger", srv.requireAdminOnly(srv.handleDeployTrigger))
 
 	httpSrv := &http.Server{
 		Addr:              ":" + port,
@@ -188,46 +190,77 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (s *Server) signSession(exp int64) string {
-	payload := fmt.Sprintf("admin:%d", exp)
+func (s *Server) signSession(role string, exp int64) string {
+	if role != "staff" {
+		role = "admin"
+	}
+	payload := fmt.Sprintf("%s:%d", role, exp)
 	mac := hmac.New(sha256.New, s.sessionKey)
 	mac.Write([]byte(payload))
 	sig := hex.EncodeToString(mac.Sum(nil))
 	return base64.RawURLEncoding.EncodeToString([]byte(payload + "|" + sig))
 }
 
-func (s *Server) verifySession(token string) bool {
+func (s *Server) verifySessionRole(token string) (string, bool) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil {
-		return false
+		return "", false
 	}
 	parts := strings.Split(string(raw), "|")
 	if len(parts) != 2 {
-		return false
+		return "", false
 	}
 	payload, sig := parts[0], parts[1]
 	mac := hmac.New(sha256.New, s.sessionKey)
 	mac.Write([]byte(payload))
 	expected := hex.EncodeToString(mac.Sum(nil))
 	if !hmac.Equal([]byte(sig), []byte(expected)) {
-		return false
+		return "", false
 	}
+	role := "admin"
 	var exp int64
-	if _, err := fmt.Sscanf(payload, "admin:%d", &exp); err != nil {
-		return false
+	if _, err := fmt.Sscanf(payload, "admin:%d", &exp); err == nil {
+		role = "admin"
+	} else if _, err := fmt.Sscanf(payload, "staff:%d", &exp); err == nil {
+		role = "staff"
+	} else {
+		return "", false
 	}
-	return time.Now().Unix() < exp
+	return role, time.Now().Unix() < exp
+}
+
+func (s *Server) sessionRole(r *http.Request) (string, bool) {
+	c, err := r.Cookie("medshop_session")
+	if err != nil {
+		return "", false
+	}
+	return s.verifySessionRole(c.Value)
 }
 
 func (s *Server) isAdminSession(r *http.Request) bool {
-	c, err := r.Cookie("medshop_session")
-	return err == nil && s.verifySession(c.Value)
+	_, ok := s.sessionRole(r)
+	return ok
 }
 
 func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.isAdminSession(r) {
+		if _, ok := s.sessionRole(r); !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) requireAdminOnly(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		role, ok := s.sessionRole(r)
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+		if role != "admin" {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "owner admin permission required"})
 			return
 		}
 		next(w, r)
@@ -308,6 +341,17 @@ func (s *Server) handleGatewayCreateOrder(w http.ResponseWriter, r *http.Request
 	scheme := "https"
 	if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
 		scheme = "http"
+	}
+	if !isOwner {
+		cfg.UpiWebhookToken = ""
+		cfg.GatewayApiKey = ""
+		cfg.GitWebhookSecret = ""
+		cfg.ImapAppPass = ""
+		cfg.GeminiApiKey = ""
+		todayAmt = 0
+		monthAmt = 0
+		payments = []PaymentSession{}
+		upiInbox = []UpiCreditLog{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":             true,
@@ -529,7 +573,19 @@ func (s *Server) handleCreateOrder(w http.ResponseWriter, r *http.Request) {
 			delFee = cfg.DeliveryFee
 		}
 	}
-	total := subtotal + delFee
+	couponCode := strings.ToUpper(strings.TrimSpace(r.FormValue("coupon_code")))
+	discAmt := 0.0
+	if couponCode != "" && subtotal > 0 {
+		if _, d, err := s.store.ValidateCoupon(couponCode, subtotal, true); err == nil {
+			discAmt = d
+		} else {
+			couponCode = ""
+		}
+	}
+	total := subtotal + delFee - discAmt
+	if total < 0 {
+		total = 0
+	}
 
 	if payMethod != "upi" && payMethod != "cod" {
 		payMethod = "cod"
@@ -544,6 +600,8 @@ func (s *Server) handleCreateOrder(w http.ResponseWriter, r *http.Request) {
 		Items:           verifiedItems,
 		Subtotal:        subtotal,
 		DeliveryFee:     delFee,
+		CouponCode:      couponCode,
+		DiscountAmount:  discAmt,
 		BillAmount:      total,
 		PaymentMethod:   payMethod,
 		Status:          "pending",
@@ -665,20 +723,26 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request"})
 		return
 	}
-	if !s.store.VerifyAdminPin(strings.TrimSpace(body.Pin)) {
+	pin := strings.TrimSpace(body.Pin)
+	role := ""
+	if s.store.VerifyAdminPin(pin) {
+		role = "admin"
+	} else if s.store.VerifyStaffPin(pin) {
+		role = "staff"
+	} else {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid pin"})
 		return
 	}
 	exp := time.Now().Add(7 * 24 * time.Hour).Unix()
 	http.SetCookie(w, &http.Cookie{
 		Name:     "medshop_session",
-		Value:    s.signSession(exp),
+		Value:    s.signSession(role, exp),
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   7 * 24 * 3600,
 	})
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "role": role})
 }
 
 func (s *Server) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
@@ -687,10 +751,13 @@ func (s *Server) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAdminMe(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]bool{"authenticated": true})
+	role, _ := s.sessionRole(r)
+	writeJSON(w, http.StatusOK, map[string]any{"authenticated": true, "role": role})
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
+	role, _ := s.sessionRole(r)
+	isOwner := role == "admin"
 	orders := s.store.ListOrders()
 	payments := s.store.ListPayments()
 	upiInbox := s.store.ListUpiInbox()
@@ -801,7 +868,13 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			"git_branch":            cfg.GitBranch,
 			"git_binary_path":       cfg.GitBinaryPath,
 			"git_webhook_secret":    cfg.GitWebhookSecret,
+			"upi_mcc":               cfg.UpiMcc,
+			"categories":            cfg.Categories,
+			"staff_name":            cfg.StaffName,
+			"staff_enabled":         cfg.StaffPinHash != "",
 		},
+		"role":        role,
+		"coupons":     cfg.Coupons,
 		"imap_status": s.imapObs.GetStatus(),
 		"deploy":      s.deployer.GetStatus(),
 		"orders":      orders,
@@ -1406,4 +1479,46 @@ func (s *Server) handleCategories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "categories": cats})
+}
+
+func (s *Server) handleValidateCoupon(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Code     string  `json:"code"`
+		Subtotal float64 `json:"subtotal"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		return
+	}
+	cp, disc, err := s.store.ValidateCoupon(body.Code, body.Subtotal, false)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "code": cp.Code, "discount": disc, "note": cp.Note})
+}
+
+func (s *Server) handleAdminCoupons(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	var body struct {
+		Action string `json:"action"`
+		Coupon Coupon `json:"coupon"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		return
+	}
+	list, err := s.store.ManageCoupon(body.Action, body.Coupon)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "coupons": list})
 }

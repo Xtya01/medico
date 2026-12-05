@@ -65,7 +65,22 @@ type ShopSettings struct {
 	Categories       []string `json:"categories"`
 	GeminiApiKey     string   `json:"gemini_api_key"`
 	AdminPinHash     string   `json:"admin_pin_hash"`
+	StaffName        string   `json:"staff_name"`
+	StaffPinSalt     string   `json:"staff_pin_salt"`
+	StaffPinHash     string   `json:"staff_pin_hash"`
+	Coupons          []Coupon `json:"coupons"`
 	UpdatedAt        string   `json:"updated_at"`
+}
+
+type Coupon struct {
+	Code        string  `json:"code"`
+	Type        string  `json:"type"` // percent, flat
+	Value       float64 `json:"value"`
+	MinOrder    float64 `json:"min_order"`
+	MaxDiscount float64 `json:"max_discount"`
+	Active      bool    `json:"active"`
+	UsedCount   int     `json:"used_count"`
+	Note        string  `json:"note"`
 }
 
 type OrderItem struct {
@@ -88,6 +103,8 @@ type Order struct {
 	Items           []OrderItem `json:"items"`
 	Subtotal        float64     `json:"subtotal"`
 	DeliveryFee     float64     `json:"delivery_fee"`
+	CouponCode      string      `json:"coupon_code,omitempty"`
+	DiscountAmount  float64     `json:"discount_amount,omitempty"`
 	BillAmount      float64     `json:"bill_amount"`
 	PaymentMethod   string      `json:"payment_method"`
 	PaymentStatus   string      `json:"payment_status"`
@@ -1566,4 +1583,119 @@ func (s *VaultStore) ManageCategory(action, name, newName string) ([]string, err
 	cp := make([]string, len(s.settings.Categories))
 	copy(cp, s.settings.Categories)
 	return cp, nil
+}
+
+func (s *VaultStore) VerifyStaffPin(pin string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if strings.TrimSpace(s.settings.StaffPinHash) == "" || strings.TrimSpace(pin) == "" {
+		return false
+	}
+	return hashPin(s.settings.StaffPinSalt, pin) == s.settings.StaffPinHash
+}
+
+func (s *VaultStore) SetStaffPin(pin string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	pin = strings.TrimSpace(pin)
+	if pin == "" {
+		s.settings.StaffPinSalt = ""
+		s.settings.StaffPinHash = ""
+	} else {
+		salt := randomHex(12)
+		s.settings.StaffPinSalt = salt
+		s.settings.StaffPinHash = hashPin(salt, pin)
+	}
+	return s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled)
+}
+
+func (s *VaultStore) ValidateCoupon(code string, subtotal float64, consume bool) (Coupon, float64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if code == "" {
+		return Coupon{}, 0, errors.New("enter a coupon code")
+	}
+	for i := range s.settings.Coupons {
+		c := &s.settings.Coupons[i]
+		if strings.ToUpper(strings.TrimSpace(c.Code)) == code {
+			if !c.Active {
+				return Coupon{}, 0, errors.New("coupon is currently paused")
+			}
+			if c.MinOrder > 0 && subtotal < c.MinOrder {
+				return Coupon{}, 0, fmt.Errorf("minimum order ₹%.0f required for %s", c.MinOrder, c.Code)
+			}
+			disc := 0.0
+			if c.Type == "percent" {
+				disc = subtotal * (c.Value / 100.0)
+				if c.MaxDiscount > 0 && disc > c.MaxDiscount {
+					disc = c.MaxDiscount
+				}
+			} else {
+				disc = c.Value
+			}
+			if disc > subtotal {
+				disc = subtotal
+			}
+			disc = math.Round(disc*100) / 100
+			if consume && disc > 0 {
+				c.UsedCount++
+				_ = s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled)
+			}
+			return *c, disc, nil
+		}
+	}
+	return Coupon{}, 0, errors.New("invalid coupon code")
+}
+
+func (s *VaultStore) ManageCoupon(action string, cp Coupon) ([]Coupon, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp.Code = strings.ToUpper(strings.TrimSpace(cp.Code))
+	if cp.Code == "" {
+		return s.settings.Coupons, errors.New("coupon code required")
+	}
+	switch action {
+	case "save":
+		if cp.Type != "percent" && cp.Type != "flat" {
+			cp.Type = "percent"
+		}
+		if cp.Value <= 0 {
+			return s.settings.Coupons, errors.New("discount value must be > 0")
+		}
+		updated := false
+		for i := range s.settings.Coupons {
+			if strings.ToUpper(s.settings.Coupons[i].Code) == cp.Code {
+				cp.UsedCount = s.settings.Coupons[i].UsedCount
+				s.settings.Coupons[i] = cp
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			s.settings.Coupons = append([]Coupon{cp}, s.settings.Coupons...)
+		}
+	case "toggle":
+		for i := range s.settings.Coupons {
+			if strings.ToUpper(s.settings.Coupons[i].Code) == cp.Code {
+				s.settings.Coupons[i].Active = !s.settings.Coupons[i].Active
+				break
+			}
+		}
+	case "delete":
+		for i := range s.settings.Coupons {
+			if strings.ToUpper(s.settings.Coupons[i].Code) == cp.Code {
+				s.settings.Coupons = append(s.settings.Coupons[:i], s.settings.Coupons[i+1:]...)
+				break
+			}
+		}
+	default:
+		return s.settings.Coupons, errors.New("invalid coupon action")
+	}
+	if err := s.writeJSONFile("settings.json", s.settings, s.settings.EncryptionEnabled); err != nil {
+		return s.settings.Coupons, err
+	}
+	out := make([]Coupon, len(s.settings.Coupons))
+	copy(out, s.settings.Coupons)
+	return out, nil
 }
